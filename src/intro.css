@@ -5,19 +5,19 @@
 .intro-heading { padding: 0 16px 26px 0; }
 .intro-eyebrow {
   display: inline-flex; align-items: center; gap: 11px; color: var(--accent);
-  font: 600 clamp(11px, .96vw, 13px)/1.5 var(--mono); text-transform: uppercase; letter-spacing: .035em;
+  font-size: clamp(12px, .96vw, 13px); font-weight: 600; line-height: 1.5; letter-spacing: .01em;
 }
 .intro-eyebrow::before { content: ''; display: block; width: 23px; height: 2px; flex: none; background: currentColor; }
 .intro-university { display: inline-flex; align-items: center; gap: 13px; text-align: left; }
 .intro-university img { flex: none; background: #fff; }
-.intro-university strong { display: block; font-size: clamp(13px, 1vw, 15px); font-weight: 600; }
-.intro-university .intro-eyebrow { display: block; margin-top: 4px; font-size: clamp(10px, .85vw, 12px); }
+.intro-university strong { display: block; font-size: clamp(13px, 1.08vw, 16px); font-weight: 600; }
+.intro-university .intro-eyebrow { display: block; margin-top: 3px; font-size: clamp(12px, .96vw, 14px); font-weight: 500; }
 .intro-university .intro-eyebrow::before { display: none; }
-.intro-heading h1 { margin: 23px 0; font-size: clamp(42px, 4.6vw, 69px); line-height: 1.15; font-weight: 700; letter-spacing: -.058em; }
+.intro-heading h1 { margin: 26px 0 18px; font-size: clamp(40px, 4.2vw, 63px); line-height: 1.22; font-weight: 600; letter-spacing: -.032em; }
 .intro-heading em { color: var(--action); font-style: normal; }
 :root[data-theme="dark"] .intro-heading em { color: var(--accent); }
-.intro-heading p, .intro-evidence p, .intro-about p { color: var(--muted); line-height: 1.8; }
-.intro-heading p { max-width: 29em; font-size: clamp(15px, 1.18vw, 18px); }
+.intro-heading p, .intro-evidence p, .intro-about p { color: var(--body); line-height: 1.75; text-wrap: pretty; }
+.intro-heading p { max-width: 30em; font-size: clamp(15px, 1.16vw, 17px); }
 .intro-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 34px; }
 .intro-actions a, .intro-evidence a {
   display: inline-flex; align-items: center; justify-content: center; gap: 10px; font-size: 14px; font-weight: 600;
@@ -48,7 +48,7 @@
 }
 .intro-scene button:hover svg, .intro-scene button:focus-visible svg, .intro-scene button[aria-pressed=true] svg { transform: translateY(-6%); }
 .intro-scene button span {
-  position: absolute; top: 100%; font: 600 clamp(10px, 2cqw, 14px)/1.45 var(--mono); white-space: nowrap;
+  position: absolute; top: 100%; font-size: clamp(10px, 2cqw, 14px); font-weight: 600; line-height: 1.45; white-space: nowrap;
   background: var(--panel); border-radius: 5px; padding: 2px 6px; box-shadow: 0 2px 5px #20386a10;
 }
 .intro-scene button[data-active=true] span, .intro-scene button:hover span { background: var(--tint); color: var(--accent); }
@@ -64,10 +64,10 @@
 .intro-data { display: flex; justify-content: space-between; border-block: 1px solid var(--line); padding-block: 32px; }
 .intro-data div { display: flex; flex: 1; flex-direction: column-reverse; align-items: center; gap: 4px; }
 .intro-data div + div { border-left: 1px solid var(--line); }
-.intro-data dd { font: 600 clamp(25px, 2.4vw, 36px)/1.25 var(--mono); letter-spacing: -.05em; }
+.intro-data dd { font-size: clamp(25px, 2.3vw, 34px); font-weight: 600; line-height: 1.3; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
 .intro-data dt { font-size: 14px; color: var(--muted); }
 .intro-evidence, .intro-about section { padding-block: clamp(54px, 6vw, 102px); gap: 8%; grid-template-columns: 42% 50%; }
-.intro h2 { margin-block: 18px; letter-spacing: -.04em; line-height: 1.3; text-wrap: balance; }
+.intro h2 { margin-block: 16px; font-weight: 600; letter-spacing: -.022em; line-height: 1.38; text-wrap: balance; }
 .intro-evidence h2 { font-size: clamp(29px, 2.6vw, 40px); }
 .intro-evidence a { color: var(--accent); margin-top: 22px; }
 .intro-evidence a:hover { text-decoration: underline; }
@@ -86,7 +86,7 @@
 .intro-about { background: var(--bg); border-top: 1px solid var(--line); }
 .intro-about section { grid-template-columns: 1fr 1fr; align-items: start; }
 .intro-about h2 { font-size: clamp(22px, 1.9vw, 28px); }
-.intro-about h3 { display: flex; align-items: center; gap: 11px; margin: 21px 0 10px; font-size: 18px; }
+.intro-about h3 { display: flex; align-items: center; gap: 11px; margin: 21px 0 10px; font-size: 18px; font-weight: 600; }
 .intro-about dl { margin-top: 28px; }
 .intro-about dl div { display: flex; align-items: baseline; gap: 15px; border-top: 1px solid var(--line); padding: 14px 0; font-size: 14px; }
 .intro-about dt { min-width: 120px; font-weight: 600; }
@@ -104,7 +104,8 @@
   .intro-hero, .intro-evidence, .intro-about section { grid-template-columns: 1fr; gap: 36px; }
   .intro-heading { text-align: center; padding: 0; }
   .intro-heading h1 { font-size: clamp(36px, 8.75vw, 58px); }
-  .intro-heading p { margin-inline: auto; }
+  .intro-heading p { margin-inline: auto; text-wrap: balance; }
+  .intro-scene::before { inset-inline: -4%; }
   .intro-actions { margin-top: 24px; justify-content: center; }
   .intro-figure figcaption { margin-top: 25px; }
   .intro-data { flex-wrap: wrap; gap: 22px 0; }
@@ -114,14 +115,13 @@
   .intro-hero { padding-block: 32px; gap: 24px; }
   .intro-heading h1 { margin: 14px 0; font-size: clamp(33px, 10vw, 52px); }
   .intro-heading p { font-size: 14px; line-height: 1.7; }
-  .intro-heading .intro-eyebrow { font-size: clamp(9px, 2.5vw, 12px); }
+  .intro-heading .intro-eyebrow { font-size: clamp(10px, 2.8vw, 12px); }
   .intro-university { gap: 9px; }
   .intro-university img { width: 37px; height: 37px; }
   .intro-university strong { font-size: clamp(11px, 3vw, 14px); }
   .intro-actions { gap: 8px; }
   .intro-actions a { gap: 7px; min-height: 44px; padding-inline: 11px; }
   .intro-scene button span { top: 96%; padding: 1px 3px; font-size: clamp(9px, 2.64cqw, 12px); }
-  .intro-scene::before { inset-inline: -4%; }
   .intro-figure figcaption { position: relative; align-items: flex-start; gap: 10px; padding: 12px; min-height: 118px; }
   .intro-play { width: 32px; height: 32px; }
   .intro-figure figcaption strong { display: block; max-width: calc(100% - 85px); font-size: 13px; min-height: 32px; align-content: center; }
