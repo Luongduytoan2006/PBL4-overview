@@ -15,7 +15,7 @@ Khi một máy lưu trữ ngừng hoạt động, hệ thống còn tìm đượ
 | [Tình huống](https://pbl4.luongduytoan.io.vn/?lang=vi#/tinh-huong/offline/1) | Thử 8 tình huống về định tuyến, gián đoạn, phục hồi, cache và hàng đợi GPU. |
 | [Mở rộng](https://pbl4.luongduytoan.io.vn/?scale=1&lang=vi) | Xem mô hình AWS theo tầng hoặc theo máy, sau đó mở [5 hướng phát triển](https://pbl4.luongduytoan.io.vn/?scale=1&view=roadmap&lang=vi). |
 
-Nút **EN / VI** đổi ngôn ngữ và lưu lựa chọn trong trình duyệt. Mọi mô phỏng chạy ở phía người xem. Repo này chỉ chứa giao diện báo cáo, không kết nối cụm thật và không cấp quyền quản trị.
+Bạn có thể thử các tình huống ngay trong trình duyệt. Nút **EN / VI** chuyển ngôn ngữ và ghi nhớ lựa chọn của bạn.
 
 ## Kiểm nghiệm V4
 
@@ -50,10 +50,8 @@ pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-Chạy `pnpm check` để kiểm thử, kiểm tra TypeScript và build vào `dist/`. Dùng `pnpm preview` để xem bản đã build.
+Chạy `pnpm check` để kiểm thử và tạo bản dựng. Dùng `pnpm preview` để xem thử trên máy.
 
-## Phát hành
-
-Cloudflare Workers Builds theo dõi nhánh `main` của repo này. Sau mỗi lần push, Cloudflare cài đặt theo lockfile, chạy `pnpm check` và triển khai bằng `pnpm exec wrangler deploy` nếu các bước trước thành công. Worker `pbl4-overview` phục vụ tệp tĩnh từ `dist/` tại [pbl4.luongduytoan.io.vn](https://pbl4.luongduytoan.io.vn/). Kết nối Git, quyền triển khai và tuyến tên miền được quản lý trên Cloudflare.
+## Nguồn hình ảnh
 
 Logo trường lấy từ bìa báo cáo PBL4 của nhóm. Sơ đồ hạ tầng sử dụng [AWS Architecture Icons](https://aws.amazon.com/architecture/icons/).

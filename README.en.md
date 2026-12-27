@@ -11,7 +11,7 @@ Can a legal search engine still retrieve the right passage when a storage node g
 - [Scenarios](https://pbl4.luongduytoan.io.vn/?lang=en#/tinh-huong/offline/1) — try eight experiments covering routing, availability, recovery, caching and GPU queues.
 - [Scaling](https://pbl4.luongduytoan.io.vn/?scale=1&lang=en) — explore the proposed AWS deployment and [five directions for future work](https://pbl4.luongduytoan.io.vn/?scale=1&view=roadmap&lang=en).
 
-The language switch remembers your preference in the browser. This public presentation runs entirely in the browser and has no connection to the live cluster or its management tools.
+Try the simulations directly in your browser. Use **EN / VI** to switch languages. The browser remembers your choice.
 
 ## V4 experiment
 
@@ -37,7 +37,7 @@ Supervised by **Dr. Phạm Minh Tuấn**
 - Phan Tấn Sơn — coordination, routing and distributed search
 - Lương Duy Toàn — web, legal data, embedding and infrastructure
 
-## Development and delivery
+## Run locally
 
 Use Node.js 24 and pnpm 10.17.1. The frontend uses React, TypeScript, Vite, Canvas and Three.js.
 
@@ -48,6 +48,6 @@ pnpm dev
 
 Run `pnpm check` for tests, type checking and a production build. Run `pnpm preview` to serve the result locally.
 
-Cloudflare Workers Builds monitors `main`. Each push installs dependencies using the lockfile, runs `pnpm check` and deploys the static files in `dist/` via `pnpm exec wrangler deploy` on success. The Git connection, deployment credentials and route are managed in Cloudflare.
+## Image credits
 
 The university logo comes from the team’s report cover. Infrastructure diagrams use [AWS Architecture Icons](https://aws.amazon.com/architecture/icons/).
