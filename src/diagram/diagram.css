@@ -1,0 +1,171 @@
+.diagram {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  isolation: isolate;
+  container-type: size;
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
+  background: var(--canvas);
+  font-family: 'Be Vietnam Pro', sans-serif;
+}
+
+.diagram[data-dragging] { cursor: grabbing; }
+
+.diagram-space,
+.diagram-space canvas,
+.diagram-plane {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.diagram-space canvas {
+  filter: drop-shadow(0 8px 7px var(--shadow));
+}
+
+.diagram-plane pattern { color: var(--grid); }
+.diagram-grid {
+  opacity: .21;
+  mask-image: radial-gradient(ellipse at center, black 18%, #0009 68%, transparent 93%);
+}
+[data-theme="dark"] .diagram-grid { opacity: .17; }
+
+.diagram-zone text {
+  font-weight: 600;
+  font-size: 11px;
+}
+
+.diagram-edge-label,
+.diagram-tile text,
+.diagram-badge {
+  font-family: 'JetBrains Mono Variable', monospace;
+  font-size: 11px;
+  letter-spacing: 0;
+  font-weight: 600;
+}
+
+.diagram-edge-label {
+  paint-order: stroke;
+  stroke: var(--canvas);
+  stroke-width: 5;
+  stroke-linejoin: round;
+}
+
+.diagram-tile { filter: drop-shadow(0 4px 4px var(--shadow)); }
+
+.diagram button.diagram-node {
+  display: block;
+  position: absolute;
+  padding: 0;
+  margin: 0;
+  color: var(--ink);
+  border: 0;
+  background: transparent;
+  border-radius: 14px;
+  font: inherit;
+  cursor: pointer;
+  transform: translate(-50%, -50%);
+  text-align: center;
+  line-height: 1.35;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.diagram[data-dragging] button.diagram-node { cursor: grabbing; }
+.diagram button.diagram-node:focus-visible { outline: 2px solid var(--node-tone); outline-offset: 2px; }
+
+.diagram-caption,
+.diagram-badge {
+  position: absolute;
+  left: calc(50% + var(--caption-offset));
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: var(--caption-limit);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  box-sizing: border-box;
+  pointer-events: auto;
+  text-wrap: balance;
+}
+
+.diagram-caption {
+  top: calc(100% + 4px);
+  background: color-mix(in srgb, var(--canvas) 93%, transparent);
+  padding: 3px 8px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  font-size: clamp(13px, 1.82cqw, 16px);
+  line-height: 1.3;
+  font-weight: 600;
+  text-shadow: 0 1px 3px var(--caption-halo), 0 0 5px var(--caption-halo);
+  transition: background-color .15s ease, border-color .15s ease, color .15s ease;
+}
+
+.diagram-caption.is-muted { color: var(--muted); }
+
+.diagram-node:where(:hover, :focus-visible, [aria-pressed="true"]) .diagram-caption {
+  background-color: var(--panel);
+  border-color: color-mix(in srgb, var(--node-tone) 50%, transparent);
+  color: var(--node-tone);
+}
+
+.diagram-badge {
+  bottom: calc(100% + 4px);
+  padding: 3px 8px;
+  border-radius: 20px;
+  color: var(--node-tone);
+  border: 1px solid color-mix(in srgb, var(--node-tone) 40%, var(--canvas));
+  background: var(--panel);
+  line-height: 1.27;
+  box-shadow: 0 3px 6px var(--shadow);
+}
+
+.diagram-load {
+  display: block;
+  width: 30px;
+  height: 6px;
+  border-radius: 4px;
+  background: var(--track);
+  overflow: hidden;
+}
+
+.diagram-load span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+}
+
+.diagram-off {
+  display: grid;
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 29px;
+  height: 29px;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--danger);
+  border: 1px solid var(--node-tone);
+  color: var(--tone-red);
+  box-shadow: 0 5px 9px var(--shadow);
+}
+
+@container (width < 570px) {
+  .diagram-caption { font-size: 11px; padding: 2px 4px; }
+  .diagram-badge { font-size: 10px; padding: 2px 5px; gap: 4px; }
+  .diagram-load { width: 19px; }
+  .diagram-zone text, .diagram-edge-label { font-size: 10px; }
+  .diagram-off { width: 22px; height: 22px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .diagram-caption { transition: none; }
+}

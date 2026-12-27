@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1350" viewBox="0 0 1000 1350" role="img" aria-labelledby="title"><title id="title">Deep scan and recovery across three stores</title><rect width="100%" height="100%" fill="white"/>
+<rect x="62" y="4" width="407" height="72" rx="36" fill="#eef5fd" stroke="#275982" stroke-width="2"/>
+<text x="265.5" y="35.13" text-anchor="middle" fill="#275982" font-family="Times New Roman, serif" font-weight="700" font-size="23">Scheduled deep scan</text>
+<text x="265.5" y="61.13" text-anchor="middle" fill="#1c2b3b" font-family="Times New Roman, serif" font-weight="400" font-size="23">Daily at 02:00 by default</text>
+<rect x="524" y="4" width="423" height="72" rx="36" fill="#eef5fd" stroke="#275982" stroke-width="2"/>
+<text x="735.5" y="35.13" text-anchor="middle" fill="#275982" font-family="Times New Roman, serif" font-weight="700" font-size="23">Administrator request</text>
+<text x="735.5" y="61.13" text-anchor="middle" fill="#1c2b3b" font-family="Times New Roman, serif" font-weight="400" font-size="23">Select “Scan and repair”</text>
+<polyline points="265,76 265,111" stroke="#334150" fill="none" stroke-width="2"/>
+<polygon points="265,111 272.0,98.0 258.0,98.0" fill="#334150" stroke="#334150" stroke-width="1"/>
+<polyline points="735,76 735,111" stroke="#334150" fill="none" stroke-width="2"/>
+<polygon points="735,111 742.0,98.0 728.0,98.0" fill="#334150" stroke="#334150" stroke-width="1"/>
+<rect x="113" y="111" width="782" height="78" rx="5" fill="#ffffff" stroke="#334150" stroke-width="2"/>
+<text x="504.0" y="145.13" text-anchor="middle" fill="#334150" font-family="Times New Roman, serif" font-weight="700" font-size="23">Check node IDs against the law database catalog</text>
+<text x="504.0" y="171.13" text-anchor="middle" fill="#1c2b3b" font-family="Times New Roman, serif" font-weight="400" font-size="23">Check each copy’s cluster and SHA-256 digest.</text>
+<polyline points="462,189 462,221" stroke="#334150" fill="none" stroke-width="2"/>
+<polygon points="462,221 469.0,208.0 455.0,208.0" fill="#334150" stroke="#334150" stroke-width="1"/>
+<polygon points="244,277 462,221 680,277 462,333" fill="white" stroke="#334150" stroke-width="2"/>
+<text x="462" y="272.63" text-anchor="middle" fill="#1c2b3b" font-family="Times New Roman, serif" font-weight="700" font-size="23">Any missing</text>
+<text x="462" y="297.63" text-anchor="middle" fill="#1c2b3b" font-family="Times New Roman, serif" font-weight="700" font-size="23">or invalid copies?</text>
+<polyline points="244,277 30,277 30,1308 145,1308" stroke="#334150" fill="none" stroke-width="2"/>
+<polygon points="145,1308 132.0,1301.0 132.0,1315.0" fill="#334150" stroke="#334150" stroke-width="1"/>
+<text x="166" y="265.51" text-anchor="middle" fill="#1c2b3b" font-family="Times New Roman, serif" font-weight="700" font-size="21">No</text>
+<polyline points="462,333 462,373" stroke="#334150" fill="none" stroke-width="2"/>
+<polygon points="462,373 469.0,360.0 455.0,360.0" fill="#334150" stroke="#334150" stroke-width="1"/>
+<text x="487" y="359.51" text-anchor="middle" fill="#1c2b3b" font-family="Times New Roman, serif" font-weight="700" font-size="21">Yes</text>
+<rect x="110" y="373" width="703" height="93" rx="5" fill="#ffffff" stroke="#334150" stroke-width="2"/>
+<text x="461.5" y="401.63" text-anchor="middle" fill="#334150" font-family="Times New Roman, serif" font-weight="700" font-size="23">Isolate affected stores</text>
+<text x="461.5" y="427.63" text-anchor="middle" fill="#1c2b3b" font-family="Times New Roman, serif" font-weight="400" font-size="23">Check all nodes, write access and extra IDs. For two</text>
+<text x="461.5" y="453.63" text-anchor="middle" fill="#1c2b3b" font-family="Times New Roman, serif" font-weight="400" font-size="23">empty replacements, confirm both before repair.</text>
+<polyline points="462,466 462,496" stroke="#334150" fill="none" stroke-width="2"/>
+<polygon points="462,496 469.0,483.0 455.0,483.0" fill="#334150" stroke="#334150" stroke-width="1"/>
+<polygon points="254,551 462,496 670,551 462,606" fill="white" stroke="#334150" stroke-width="2"/>
+<text x="462" y="559.13" text-anchor="middle" fill="#1c2b3b" font-family="Times New Roman, serif" font-weight="700" font-size="23">Repair allowed?</text>
+<polyline points="670,551 751,551" stroke="#334150" fill="none" stroke-width="2"/>
+<polygon points="751,551 738.0,544.0 738.0,558.0" fill="#334150" stroke="#334150" stroke-width="1"/>
+<text x="708" y="538.51" text-anchor="middle" fill="#1c2b3b" font-family="Times New Roman, serif" font-weight="700" font-size="21">No</text>
+<rect x="751" y="485" width="243" height="132" rx="5" fill="#fff6ee" stroke="#904115" stroke-width="2"/>
+<text x="872.5" y="521.32" text-anchor="middle" fill="#904115" font-family="Times New Roman, serif" font-weight="700" font-size="22">Stop repair</text>
+<text x="872.5" y="546.32" text-anchor="middle" fill="#1c2b3b" font-family="Times New Roman, serif" font-weight="400" font-size="22">Enter maintenance if</text>
+<text x="872.5" y="571.32" text-anchor="middle" fill="#1c2b3b" font-family="Times New Roman, serif" font-weight="400" font-size="22">both copies are invalid</text>
+<text x="872.5" y="596.32" text-anchor="middle" fill="#1c2b3b" font-family="Times New Roman, serif" font-weight="400" font-size="22">or losses span stores.</text>
+<polyline points="462,606 462,646" stroke="#334150" fill="none" stroke-width="2"/>
+<polygon points="462,646 469.0,633.0 455.0,633.0" fill="#334150" stroke="#334150" stroke-width="1"/>
+<text x="487" y="632.51" text-anchor="middle" fill="#1c2b3b" font-family="Times New Roman, serif" font-weight="700" font-size="21">Yes</text>
+<polygon points="242,706 462,646 682,706 462,766" fill="white" stroke="#334150" stroke-width="2"/>
+<text x="462" y="701.63" text-anchor="middle" fill="#1c2b3b" font-family="Times New Roman, serif" font-weight="700" font-size="23">One good copy</text>
+<text x="462" y="726.63" text-anchor="middle" fill="#1c2b3b" font-family="Times New Roman, serif" font-weight="700" font-size="23">of this ID left?</text>
+<polyline points="242,706 178,706 178,786" stroke="#334150" fill="none" stroke-width="2"/>
+<polygon points="178,786 185.0,773.0 171.0,773.0" fill="#334150" stroke="#334150" stroke-width="1"/>
+<text x="150" y="753.51" text-anchor="middle" fill="#1c2b3b" font-family="Times New Roman, serif" font-weight="700" font-size="21">Yes</text>
+<rect x="53" y="786" width="253" height="106" rx="5" fill="#ffffff" stroke="#334150" stroke-width="2"/>
+<text x="179.5" y="821.82" text-anchor="middle" fill="#334150" font-family="Times New Roman, serif" font-weight="700" font-size="22">Copy from peer</text>
+<text x="179.5" y="846.82" text-anchor="middle" fill="#1c2b3b" font-family="Times New Roman, serif" font-weight="400" font-size="22">Verify before removing</text>
+<text x="179.5" y="871.82" text-anchor="middle" fill="#1c2b3b" font-family="Times New Roman, serif" font-weight="400" font-size="22">a bad target copy.</text>
+<polyline points="682,706 709,706 709,756" stroke="#334150" fill="none" stroke-width="2"/>
+<polygon points="709,756 716.0,743.0 702.0,743.0" fill="#334150" stroke="#334150" stroke-width="1"/>
+<text x="807" y="735.51" text-anchor="middle" fill="#1c2b3b" font-family="Times New Roman, serif" font-weight="700" font-size="21">Both copies lost</text>
+<polygon points="497,820 709,756 921,820 709,884" fill="white" stroke="#334150" stroke-width="2"/>
+<text x="709" y="815.63" text-anchor="middle" fill="#1c2b3b" font-family="Times New Roman, serif" font-weight="700" font-size="23">Backup matches</text>
+<text x="709" y="840.63" text-anchor="middle" fill="#1c2b3b" font-family="Times New Roman, serif" font-weight="700" font-size="23">ID, cluster and SHA?</text>
+<polyline points="497,820 445,820 445,931" stroke="#334150" fill="none" stroke-width="2"/>
+<polygon points="445,931 452.0,918.0 438.0,918.0" fill="#334150" stroke="#334150" stroke-width="1"/>
+<text x="419" y="882.51" text-anchor="middle" fill="#1c2b3b" font-family="Times New Roman, serif" font-weight="700" font-size="21">Yes</text>
+<polyline points="921,820 969,820 969,900 798,900 798,931" stroke="#334150" fill="none" stroke-width="2"/>
+<polygon points="798,931 805.0,918.0 791.0,918.0" fill="#334150" stroke="#334150" stroke-width="1"/>
+<text x="923" y="886.51" text-anchor="middle" fill="#1c2b3b" font-family="Times New Roman, serif" font-weight="700" font-size="21">No</text>
+<rect x="302" y="931" width="287" height="102" rx="5" fill="#ffffff" stroke="#334150" stroke-width="2"/>
+<text x="445.5" y="964.13" text-anchor="middle" fill="#334150" font-family="Times New Roman, serif" font-weight="700" font-size="23">Read backup</text>
+<text x="445.5" y="990.13" text-anchor="middle" fill="#1c2b3b" font-family="Times New Roman, serif" font-weight="400" font-size="23">Use the latest</text>
+<text x="445.5" y="1016.13" text-anchor="middle" fill="#1c2b3b" font-family="Times New Roman, serif" font-weight="400" font-size="23">matching copy.</text>
+<rect x="604" y="931" width="389" height="102" rx="5" fill="#ffffff" stroke="#334150" stroke-width="2"/>
+<text x="798.5" y="964.13" text-anchor="middle" fill="#334150" font-family="Times New Roman, serif" font-weight="700" font-size="23">Regenerate with BGE-M3</text>
+<text x="798.5" y="990.13" text-anchor="middle" fill="#1c2b3b" font-family="Times New Roman, serif" font-weight="400" font-size="23">Use original input and settings.</text>
+<text x="798.5" y="1016.13" text-anchor="middle" fill="#1c2b3b" font-family="Times New Roman, serif" font-weight="400" font-size="23">Replay the batch of 8 if known.</text>
+<polyline points="178,892 178,1065" stroke="#334150" fill="none" stroke-width="2"/>
+<polygon points="178,1065 185.0,1052.0 171.0,1052.0" fill="#334150" stroke="#334150" stroke-width="1"/>
+<polyline points="445,1033 445,1065" stroke="#334150" fill="none" stroke-width="2"/>
+<polygon points="445,1065 452.0,1052.0 438.0,1052.0" fill="#334150" stroke="#334150" stroke-width="1"/>
+<polyline points="798,1033 798,1065" stroke="#334150" fill="none" stroke-width="2"/>
+<polygon points="798,1065 805.0,1052.0 791.0,1052.0" fill="#334150" stroke="#334150" stroke-width="1"/>
+<rect x="111" y="1065" width="775" height="76" rx="5" fill="#ffffff" stroke="#334150" stroke-width="2"/>
+<text x="498.5" y="1098.13" text-anchor="middle" fill="#334150" font-family="Times New Roman, serif" font-weight="700" font-size="23">Require the original SHA-256 digest</text>
+<text x="498.5" y="1124.13" text-anchor="middle" fill="#1c2b3b" font-family="Times New Roman, serif" font-weight="400" font-size="23">Restore to assigned nodes and read back both copies.</text>
+<polyline points="462,1141 462,1167" stroke="#334150" fill="none" stroke-width="2"/>
+<polygon points="462,1167 469.0,1154.0 455.0,1154.0" fill="#334150" stroke="#334150" stroke-width="1"/>
+<polygon points="244,1213 462,1167 680,1213 462,1259" fill="white" stroke="#334150" stroke-width="2"/>
+<text x="462" y="1221.13" text-anchor="middle" fill="#1c2b3b" font-family="Times New Roman, serif" font-weight="700" font-size="23">Both copies valid?</text>
+<polyline points="680,1213 758,1213" stroke="#334150" fill="none" stroke-width="2"/>
+<polygon points="758,1213 745.0,1206.0 745.0,1220.0" fill="#334150" stroke="#334150" stroke-width="1"/>
+<text x="718" y="1199.51" text-anchor="middle" fill="#1c2b3b" font-family="Times New Roman, serif" font-weight="700" font-size="21">No</text>
+<rect x="758" y="1158" width="236" height="102" rx="5" fill="#fff6ee" stroke="#904115" stroke-width="2"/>
+<text x="876.0" y="1191.82" text-anchor="middle" fill="#904115" font-family="Times New Roman, serif" font-weight="700" font-size="22">Keep isolated</text>
+<text x="876.0" y="1216.82" text-anchor="middle" fill="#1c2b3b" font-family="Times New Roman, serif" font-weight="400" font-size="22">Notify an admin</text>
+<text x="876.0" y="1241.82" text-anchor="middle" fill="#1c2b3b" font-family="Times New Roman, serif" font-weight="400" font-size="22">to investigate.</text>
+<polyline points="462,1259 462,1290" stroke="#334150" fill="none" stroke-width="2"/>
+<polygon points="462,1290 469.0,1277.0 455.0,1277.0" fill="#334150" stroke="#334150" stroke-width="1"/>
+<text x="487" y="1281.01" text-anchor="middle" fill="#1c2b3b" font-family="Times New Roman, serif" font-weight="700" font-size="21">Yes</text>
+<rect x="145" y="1290" width="716" height="56" rx="28" fill="#ecf8f4" stroke="#07684f" stroke-width="2"/>
+<text x="503.0" y="1326.13" text-anchor="middle" fill="#07684f" font-family="Times New Roman, serif" font-weight="700" font-size="23">Enable reads on verified nodes</text>
+</svg>

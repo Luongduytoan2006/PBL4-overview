@@ -1,0 +1,38 @@
+.try-panel {
+  margin-top: 17px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.try-panel summary {
+  display: flex; gap: 9px; align-items: center; list-style: none;
+  font-weight: 500; color: var(--body); padding: 11px 12px; cursor: pointer;
+}
+.try-panel summary::-webkit-details-marker { display: none; }
+.try-panel summary:hover, .try-panel[open] summary { color: var(--accent); }
+.try-panel summary svg:last-child { margin-left: auto; }
+.try-panel[open] summary svg:last-child { transform: rotate(180deg); }
+.try-panel .lab-controls { margin: 0; padding: 0 12px 12px; grid-template-columns: minmax(0, 1fr); }
+.try-panel select {
+  display: block; margin-top: 5px; padding: 8px; border-radius: 7px; width: 100%;
+  border: 1px solid var(--border); background: var(--surface); color: var(--ink); font: inherit;
+}
+.repair-options { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+.cache-steps {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 15px 0 0;
+  padding: 10px 0; list-style: none; background: var(--surface); border-radius: 9px;
+  font-size: 12px; line-height: 1.65; text-align: center;
+}
+.cache-steps li + li { border-left: 1px solid var(--line); }
+.cache-steps b { display: block; color: var(--ink); font-weight: 600; }
+.cache-steps span { font-weight: 500; color: var(--tone-green); }
+.cache-steps [data-result="Trượt"] span { color: var(--tone-orange); }
+.cache-steps [data-result="Bỏ qua"] span { color: var(--muted); }
+
+.scan-flow {
+  width: min(92vw, 70dvh); max-width: none; max-height: 94dvh; overflow: hidden;
+}
+.scan-flow header { display: flex; align-items: center; justify-content: space-between; padding: 8px 14px; font-size: 14px; }
+.scan-flow > div { background: white; padding: 10px; overflow: auto; max-height: calc(94dvh - 60px); }
+.scan-flow img { display: block; width: 100%; min-width: 550px; }

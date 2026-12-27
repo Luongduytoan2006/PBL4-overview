@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="vi" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#fbfaf9" />
+    <script>
+      try {
+        if (localStorage.getItem('pbl4:vector-lab:theme') === 'dark') {
+          document.documentElement.dataset.theme = 'dark'
+          document.querySelector('meta[name=theme-color]').content = '#0b0c11'
+        }
+      } catch {}
+    </script>
+    <meta name="description" content="Mô phỏng hành trình một câu hỏi pháp luật qua hệ cơ sở dữ liệu vector phân tán. Đồ án PBL4, Trường Đại học Bách khoa – Đại học Đà Nẵng." />
+    <title>Vector Lab · Cơ sở dữ liệu vector phân tán</title>
+    <link rel="icon" type="image/svg+xml" href="./mark.svg" />
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
