@@ -14,14 +14,14 @@ const tiers = [
 ]
 
 export function caption(unit: Unit, active: boolean) {
-  if (unit.status === 'down') return unit.badge?.startsWith('C10') ? tr('C10 · Đã ngắt', 'C10 · Offline') : tr('Đã ngắt', 'Offline')
+  if (unit.status === 'down') return tr('Đã ngắt', 'Offline')
   if (unit.id === 'vault') return tr('Giữ 5 mốc', '5 backups')
   if (unit.badge === tr('Đối chiếu C10', 'Verify C10')) return unit.badge
   if (unit.id === 'cdn') return tr('Frontend tĩnh', 'Static frontend')
   if (unit.id === 'client') return tr('Trình duyệt', 'Browser')
   if (unit.id === 'llm') return tr('Hỏi đáp', 'Q&A')
   if (unit.model === 'database') return 'PostgreSQL'
-  if (unit.model === 'storage') return unit.badge ? (active ? tr('Đọc C10', 'Read C10') : tr('Giữ C10', 'Stores C10')) : tr('Cụm khác', 'Other clusters')
+  if (unit.model === 'storage') return unit.badge ? (active ? tr('Đọc ', 'Read ') : tr('Giữ ', 'Stores ')) + unit.badge : tr('Cụm khác', 'Other clusters')
   if (unit.id.startsWith('embed')) return unit.badge || 'BGE-M3'
   return active ? tr('Nhận yêu cầu', 'Receiving') : tr('Sẵn sàng', 'Ready')
 }
@@ -50,23 +50,31 @@ function position(unit: Unit, width: number, height: number) {
 }
 
 function wire(from: Unit, to: Unit, width: number, height: number) {
-  const start = `M${from.x},${from.y}`
+  const {x, y} = from
+  const end = {x: to.x, y: to.y - 21}
   if (to.id === 'vault') {
-    if (from.id === 'laws') return start + ` V${height * .6 - 20} H${to.x} V${to.y - 21}`
-    if (from.id === 'n5') return start + ` V${to.y} H${to.x - 24}`
-    return start + ` V${height * .8} H${to.x} V${to.y + 42}`
+    const row = from.id === 'laws' ? height * .6 - 20 : height * .8
+    if (from.id === 'n5') return [{x, y}, {x, y: to.y}, {x: to.x - 24, y: to.y}]
+    return [{x, y}, {x, y: row}, {x: to.x, y: row}, from.id === 'laws' ? end : {x: to.x, y: to.y + 42}]
   }
+  const down = {x, y: y + 45}
   if (to.model === 'storage') {
-    // Coordinator reads storage directly, bypassing the embedding services on the right.
-    return start + ` V${height * .6 - 20} H${width * .807} V${height * .8} H${to.x} V${to.y - 21}`
+    const rail = width * .807, top = height * .6 - 20, bottom = height * .8
+    return [down, {x, y: top}, {x: rail, y: top}, {x: rail, y: bottom}, {x: to.x, y: bottom}, end]
   }
-  if (from.y === to.y) return start + ' H' + (to.x - Math.sign(to.x - from.x) * 23)
-  if (from.id.endsWith('-lb')) return start + ` v8 H${to.x} V${to.y - 21}`
-  if (from.x === to.x) return start + ` V${to.y - 16}`
-  return start + ` V${to.y - 6} H${to.x - Math.sign(to.x - from.x) * 56}`
+  const side = Math.sign(to.x - x)
+  if (y === to.y) return [{x: x + side * 23, y}, {x: to.x - side * 23, y}]
+  if (from.id.endsWith('-lb')) {
+    if (!side) return [{x, y: y + 16}, end]
+    const exit = y + 10
+    return [{x: x + side * 53, y: exit}, {x: to.x, y: exit}, end]
+  }
+  if (!side) return [down, {x, y: to.y - 16}]
+  const entry = to.y - 10
+  return [down, {x, y: entry}, {x: to.x - side * 53, y: entry}]
 }
 
-export function ScalePlan({ scene, selected, onSelect, paused, replay }: ScaleProps) {
+export function ScalePlan({ scene, selected, onSelect, paused, replay, phase, packetMs }: ScaleProps) {
   const floor = useRef<HTMLDivElement>(null)
   const [{ width, height }, resize] = useState({ width: 1000, height: 600 })
   const units = new Map(scene.nodes.map(n => [n.id, position(n, width, height)]))
@@ -89,8 +97,8 @@ export function ScalePlan({ scene, selected, onSelect, paused, replay }: ScalePr
         <div><span>0{i+1}</span><strong>{label}</strong><small>{detail}</small></div>
       </div>)}
       <div className="scale-floor" ref={floor}>
-        <ScaleLines edges={scene.edges} route={connection} paused={paused} replay={replay}/>
-        {!used.has('vault') && (used.has('n5') || used.has('n6')) && <span className="scale-read">{tr('Đọc C10 ↓', 'Read C10 ↓')}</span>}
+        <ScaleLines phase={phase} packetMs={packetMs} edges={scene.edges} route={connection} paused={paused} replay={replay}/>
+        {!used.has('vault') && (used.has('n5') || used.has('n6')) && <span className="scale-read">{tr('Đọc 3 cụm ↓', 'Read 3 clusters ↓')}</span>}
         {[...units.values()].map(unit => {
           const Icon = glyph(unit)
           const lb = unit.id.endsWith('-lb'), active = used.has(unit.id)

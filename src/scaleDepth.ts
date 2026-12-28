@@ -6,30 +6,63 @@ import type { Link, Scene, Unit } from './schema.ts'
 // every layer in place as the active route changes.
 type Floor = Record<string, [number, number]>
 const desktop: Floor = {
-  vault: [33, 4],
-  cdn: [-13, -17], client: [0, -17],
-  'api-lb': [0, -10],
-  llm: [-25, -11], be1: [-9, -4], be2: [9, -4], appdb: [25, -11],
-  'internal-lb': [0, 1],
-  coord1: [-9, 6], coord2: [9, 6], laws: [25, 16],
-  'grpc-lb': [-19, 14],
-  embed1: [-30, 24], embed2: [-19, 24], embed3: [-8, 24],
-  n1: [0, 24], n2: [6, 24], n3: [12, 24], n4: [18, 24], n5: [24, 24], n6: [30, 24],
+  cdn: [-40, -23], client: [-23, -23], 'api-lb': [0, -23],
+  llm: [-40, -10], be1: [-14, -10], 'internal-lb': [0, -10], be2: [14, -10], appdb: [38, -10],
+  coord1: [-14, 2], laws: [0, 2], coord2: [14, 2], vault: [38, 2],
+  'grpc-lb': [-26, 10],
+  embed1: [-40, 23], embed2: [-26, 23], embed3: [-12, 23],
+  n1: [0, 23], n2: [8, 23], n3: [16, 23], n4: [24, 23], n5: [32, 23], n6: [40, 23],
 }
 const mobile: Floor = {
-  vault: [10, -32],
-  cdn: [-8, -32], client: [1, -32],
-  'api-lb': [1, -22],
-  be1: [-5, -15], be2: [5, -15],
-  llm: [-10, -7], 'internal-lb': [0, -7], appdb: [10, -7],
-  coord1: [-5, 2], coord2: [5, 2], laws: [10, 12],
-  'grpc-lb': [-6, 12],
-  embed1: [-10, 23], embed2: [-4, 30], embed3: [-8, 40],
-  n5: [2, 23], n6: [9, 23], n1: [2, 32], n2: [9, 32], n3: [2, 41], n4: [9, 41],
+  cdn: [-10, -35], client: [0, -35], 'api-lb': [0, -25],
+  be1: [-6, -17], be2: [6, -17],
+  llm: [-10, -8], 'internal-lb': [0, -8], appdb: [10, -8],
+  coord1: [-6, 1], coord2: [6, 1], laws: [0, 1],
+  'grpc-lb': [-10, 10], vault: [10, 10],
+  embed1: [-9, 21], embed2: [-9, 31], embed3: [-9, 41],
+  n5: [2, 21], n6: [10, 21], n1: [2, 31], n2: [10, 31], n3: [2, 41], n4: [10, 41],
 }
 
-export function scaleDepth(nodes: Unit[], narrow: boolean): Unit[] {
-  return place(nodes, narrow ? mobile : desktop)
+function layerTurns(edge: Link, narrow: boolean): [number, number][] {
+  const floor = narrow ? mobile : desktop
+  const [x, y] = floor[edge.from], [tx, ty] = floor[edge.to]
+  if (edge.from === 'cdn' || edge.from === 'client') return []
+  if (edge.from === 'api-lb') return narrow ? [[tx, y]] : [[x, -15], [tx, -15]]
+  if (edge.to === 'internal-lb') return narrow ? [[tx, y]] : []
+  if (edge.from === 'internal-lb') return narrow ? [[tx, y]] : [[x, -3], [tx, -3]]
+  if (edge.to === 'appdb' || edge.to === 'llm') {
+    if (x * tx > 0) return narrow ? [[tx, y]] : []
+    const lane = narrow ? -13 : -5
+    return [[x, lane], [tx, lane]]
+  }
+  if (edge.to === 'laws') return []
+  if (edge.to === 'vault') {
+    if (edge.from === 'laws') return narrow ? [[x, ty]] : [[x, 8], [22, 8], [22, ty]]
+    if (edge.from === 'n5') {
+      const lane = narrow ? 14 : 12
+      return [[x, lane], [tx, lane]]
+    }
+    return narrow ? [[14, y], [14, ty]] : [[x, 12], [44, 12], [44, ty]]
+  }
+  if (edge.to === 'grpc-lb') return x < 0 ? [[tx, y]] : [[x, ty]]
+  if (edge.from === 'grpc-lb') {
+    if (narrow) return [[-14, y], [-14, ty]]
+    return tx === x ? [] : [[tx, y]]
+  }
+  // Branch off the shared storage lane only when level with the target.
+  if (narrow) return x < 0 ? [[x, 6], [6.5, 6], [6.5, ty]] : [[8, y], [8, ty]]
+  return x < 0 ? [[x, 12], [tx, 12]] : [[21, y], [21, 12], [tx, 12]]
+}
+
+export function scaleDepth(scene: Scene, narrow: boolean): Scene {
+  const floor = narrow ? mobile : desktop
+  return {
+    ...scene,
+    nodes: place(scene.nodes, floor),
+    edges: scene.edges.map(edge => ({
+      ...edge, path: [floor[edge.from], ...layerTurns(edge, narrow), floor[edge.to]].map(floorPoint),
+    })),
+  }
 }
 
 export const machinesByHost = [
@@ -66,6 +99,9 @@ function desktopTurns(edge: Link): [number, number][] {
   if (edge.to === 'grpc-lb') return x < tx
     ? [[x - 8, y], [x - 8, 23], [tx, 23]]
     : [[x, 23], [tx, 23]]
+  if (edge.to === 'n1') return [[tx, y]]
+  if (edge.to === 'n2') return [[tx, y]]
+  if (edge.to === 'n3') return x < 0 ? [[x, 20], [45, 20], [45, ty]] : [[45, y], [45, ty]]
   if (edge.to === 'n5' || edge.to === 'n6') return x < 0
     ? [[x, 20], [tx, 20]]
     : [[tx, y]]
@@ -82,7 +118,7 @@ function stackedTurns(edge: Link): [number, number][] {
   if (edge.to === 'laws') return [[x, y - 5], [tx, y - 5]]
   if (edge.to === 'grpc-lb') return [[8, y], [8, ty]]
   if (edge.from === 'grpc-lb') return [[14, y], [14, ty]]
-  if (edge.to === 'n5' || edge.to === 'n6') return [[x, y + 6], [5, y + 6], [5, ty]]
+  if (/^n\d$/.test(edge.to)) return [[x, y + 6], [5, y + 6], [5, ty]]
   return []
 }
 

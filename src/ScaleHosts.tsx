@@ -9,48 +9,60 @@ import './ScaleHosts.css'
 // The shared services sit between the two application hosts. A dedicated
 // channel to the right of both hosts carries reads from Coordinator to Storage.
 const positions: Record<string, [number, number]> = {
-  vault: [862, 300], cdn: [84, 144], client: [84, 300], llm: [84, 441],
-  'api-lb': [238, 300], appdb: [350, 300], 'internal-lb': [460, 300], laws: [570, 300], 'grpc-lb': [720, 300],
-  be1: [350, 144], coord1: [570, 144], embed1: [720, 144], n1: [830, 144], n4: [910, 144],
-  be2: [350, 441], coord2: [570, 441], embed2: [720, 441], n2: [830, 441], n5: [910, 441],
-  embed3: [1082, 300], n3: [1082, 182], n6: [1082, 441],
+  vault: [862, 350], cdn: [84, 175], client: [84, 350], llm: [84, 525],
+  'api-lb': [292, 350], appdb: [400, 350], 'internal-lb': [512, 350], laws: [616, 350], 'grpc-lb': [720, 350],
+  be1: [292, 175], coord1: [512, 175], embed1: [720, 175], n1: [830, 175], n4: [910, 175],
+  be2: [292, 525], coord2: [512, 525], embed2: [720, 525], n2: [830, 525], n5: [910, 525],
+  embed3: [1082, 350], n3: [1082, 198], n6: [1082, 525],
 }
 
 function route({from, to}: Link) {
   const [x, y] = positions[from], [end, row] = positions[to]
-  const start = `M${x},${y}`
   if (to === 'vault') {
-    if (from === 'laws') return start + ` V258 H${end} V${row - 24}`
-    if (from === 'n5') return start + ` V389 H${end} V${row + 48}`
-    return start + ` H975 V${row} H${end + 24}`
+    if (from === 'laws') return [{x, y}, {x, y: 298}, {x: end, y: 298}, {x: end, y: row - 24}]
+    if (from === 'n5') return [{x, y}, {x, y: 456}, {x: end, y: 456}, {x: end, y: row + 50}]
+    return [{x, y}, {x: 975, y}, {x: 975, y: row}, {x: end + 24, y: row}]
   }
-  if (to === 'n5' || to === 'n6') {
-    const rail = from === 'coord1' ? 108 : 519
-    return start + ` V${rail} H975 V${row} H${end < 975 ? end + 24 : end - 24}`
+  if (to.startsWith('n')) {
+    const rail = from === 'coord1' ? 130 : 608
+    const trunk = [{x, y: y + (rail < y ? -24 : 52)}, {x, y: rail}]
+    if (to === 'n1') return [...trunk, {x: end, y: rail}, {x: end, y: row - 24}]
+    const turn = to === 'n2' ? 786 : 975
+    return [...trunk, {x: turn, y: rail}, {x: turn, y: row}, {x: end + Math.sign(turn - end) * 24, y: row}]
   }
-  if (y === row) return start + ` H${end - 24}`
-  if (to === 'client') return start + ` V${row - 24}`
-  if (to === 'laws') return start + ` V${row + (y < row ? -24 : 65)}`
-  if (from === 'grpc-lb') return start + ` H783 V${row} H${end + 24}`
-  return start + ` H${(x + end) / 2} V${row} H${end - 24}`
+  // Stop both directions outside the tile and its caption.
+  if (x === end) return [
+    {x, y: y + (row > y ? 52 : -24)},
+    {x, y: row + (row > y ? -24 : to === 'embed1' ? 72 : 52)},
+  ]
+  const start = {x: x + 24, y}
+  if (to === 'laws') return [start, {x: end, y}, {x: end, y: row + (y < row ? -24 : 72)}]
+  const finish = {x: end - 24, y: row}
+  if (y === row) return [start, finish]
+  return [start, {x: end - 52, y}, {x: end - 52, y: row}, finish]
 }
 
-export function ScaleHosts({ scene, selected, onSelect, paused, replay }: ScaleProps) {
+export function ScaleHosts({ scene, selected, onSelect, paused, replay, phase, packetMs }: ScaleProps) {
   const units = new Map(scene.nodes.map(node => [node.id, node]))
   const calls = scene.edges.filter(e => e.kind === 'request').sort((a, b) => a.at - b.at)
-  const order = calls[0].to === 'vault' ? [] : [calls[0].from, ...calls.map(e => e.to)]
+  const order = new Map<string, number>()
+  if (calls[0].to !== 'vault') {
+    order.set(calls[0].from, 1)
+    for (const call of calls) order.set(call.to, call.at + 2)
+  }
+  const current = new Set(calls.filter(call => call.at === phase.at).flatMap(e => [e.from, e.to]))
   const active = new Set(calls.flatMap(e => [e.from, e.to]))
   function tile(id: string) {
     const unit = units.get(id)!, Icon = glyph(unit)
     const [x, y] = positions[id]
-    const step = order.indexOf(id) + 1
+    const step = order.get(id) ?? 0
     const aws = id.endsWith('-lb') ? 'alb' : unit.model === 'database' ? 'rds' : undefined
     const detail = id === 'api-lb' ? tr('HTTPS công khai', 'Public HTTPS') : id === 'internal-lb' ? tr('Tới Coordinator', 'To Coordinator')
       : id === 'grpc-lb' ? tr('Tới Embedding', 'To Embedding') : aws === 'rds' ? 'RDS PostgreSQL' : caption(unit, step > 0)
     return <button key={id} data-unit={id} className={'scale-unit tone-' + unit.tone}
       aria-pressed={selected === id} aria-label={unit.label + ' · ' + detail}
       title={unit.detail} data-offline={unit.status === 'down'} data-aws={aws}
-      data-active={active.has(id)} style={{left: x / 12 + '%', top: y / 5.6 + '%'}} onClick={() => onSelect(id)}>
+      data-current={current.has(id) ? phase.kind : undefined} data-active={active.has(id)} style={{left: x / 12 + '%', top: y / 6.6 + '%'}} onClick={() => onSelect(id)}>
       {aws ? <img src={`/aws/${aws}.svg`} alt=""/> : <Icon size={20}/>}
       <span><b>{unit.label}</b>{(unit.badge || aws === 'rds') && <small>{detail}</small>}</span>
       {step > 0 && <em>{step}</em>}
@@ -67,7 +79,7 @@ export function ScaleHosts({ scene, selected, onSelect, paused, replay }: ScaleP
         <strong><img src="/aws/vpc.svg" alt=""/>{tr('VPC · 3 subnet riêng cho EC2', 'VPC · 3 private EC2 subnets')}</strong>
       </div>
       <div className="deployment-zone deployment-shared tone-purple"><strong>{tr('Dịch vụ chung', 'Shared services')}</strong></div>
-      <ScaleLines edges={calls} route={route} paused={paused} replay={replay} viewBox="0 0 1200 560"/>
+      <ScaleLines phase={phase} packetMs={packetMs} edges={calls} route={route} paused={paused} replay={replay} viewBox="0 0 1200 660"/>
       {['cdn', 'client', 'llm', 'api-lb', 'appdb', 'internal-lb', 'laws', 'grpc-lb', 'vault'].map(tile)}
       {machinesByHost.map((ids, i) => {
         const down = ids.every(id => units.get(id)?.status === 'down')

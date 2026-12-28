@@ -1,5 +1,6 @@
-import { useEffect, useRef } from 'react'
+import { useLayoutEffect, useRef } from 'react'
 import type { Link, Scene } from './schema.ts'
+import { scaleLanes, type Phase } from './scale.ts'
 
 export interface ScaleProps {
   scene: Scene
@@ -7,44 +8,48 @@ export interface ScaleProps {
   onSelect: (id: string) => void
   paused: boolean
   replay: number
+  phase: Phase
+  packetMs: number
 }
 
-interface LinesProps extends Pick<ScaleProps, 'paused' | 'replay'> {
+interface LinesProps extends Omit<ScaleProps, 'scene' | 'selected' | 'onSelect'> {
   edges: Link[]
-  route: (edge: Link) => string
+  route: (edge: Link) => NonNullable<Link['path']>
   viewBox?: string
 }
 
-export function ScaleLines({ edges, route, paused, replay, viewBox }: LinesProps) {
+export function ScaleLines({ edges, route, paused, replay, phase, packetMs, viewBox }: LinesProps) {
   const svg = useRef<SVGSVGElement>(null)
-  const active = edges.filter(edge => edge.kind === 'request')
-  const duration = Math.max(active.length, 3)
-  useEffect(() => { svg.current?.setCurrentTime(0) }, [replay])
-  useEffect(() => {
-    if (paused) svg.current?.pauseAnimations()
-    else svg.current?.unpauseAnimations()
+  const lanes = edges.flatMap(edge => scaleLanes({...edge, path: route(edge)}, phase, 5))
+  const moving = (edge: Link) => edge.kind !== 'idle' && edge.motion !== false
+  lanes.sort((a, b) => Number(moving(a)) - Number(moving(b)))
+  useLayoutEffect(() => {
+    const clock = svg.current!
+    clock.setCurrentTime(clock.animationsPaused() ? packetMs / 2000 : 0)
+  }, [replay, phase, packetMs])
+  useLayoutEffect(() => {
+    if (paused) svg.current!.pauseAnimations()
+    else svg.current!.unpauseAnimations()
   }, [paused])
 
   return <svg ref={svg} aria-hidden="true" viewBox={viewBox} preserveAspectRatio="none">
     <defs>
-      <marker id="scale-arrow" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse">
-        <path d="M0,1 L10,5 L0,9 L2,5 Z" fill="var(--wire-request)"/>
-      </marker>
+      {['request', 'response', 'write'].map(kind => <marker key={kind} id={'scale-' + kind}
+        markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse">
+        <path d="M0,1 L10,5 L0,9 L2,5 Z" fill={'var(--wire-' + kind + ')'}/>
+      </marker>)}
     </defs>
-    {edges.filter(edge => edge.kind === 'idle').map(edge => <g key={edge.from + edge.to} data-route="idle">
-      <path d={route(edge)}/>
-    </g>)}
-    {active.map(edge => {
-      const d = route(edge)
-      const interval = `0;${(edge.at + .01) / duration};${(edge.at + .99) / duration}`
-      return <g key={edge.from + edge.to} data-route="active">
-        <path d={d} markerEnd="url(#scale-arrow)" vectorEffect="non-scaling-stroke"/>
-        <circle r="4">
-          <animate attributeName="opacity" values="0;1;0" calcMode="discrete" dur={duration + 's'}
-            keyTimes={interval} repeatCount="indefinite"/>
-          <animateMotion path={d} dur={duration + 's'} calcMode="linear" repeatCount="indefinite"
-            keyPoints="0;0;1;1" keyTimes={interval + ';1'}/>
-        </circle>
+    {lanes.map(edge => {
+      const d = 'M' + edge.path!.map(p => p.x + ',' + p.y).join('L')
+      const active = moving(edge)
+      const color = 'var(--wire-' + edge.kind + ')'
+      return <g key={edge.from + edge.to + edge.kind} data-route={edge.kind}
+        data-flow={active ? edge.kind : undefined} data-from={edge.from} data-to={edge.to}>
+        <path d={d} markerEnd={edge.kind === 'idle' ? undefined : 'url(#scale-' + edge.kind + ')'}
+          fill="none" stroke={color} strokeWidth={active ? 3 : 1.7} strokeLinejoin="round" vectorEffect="non-scaling-stroke"/>
+        {active && <circle key={d} r="5" stroke="var(--panel)" strokeWidth="1.5" fill={color}>
+          <animateMotion path={d} dur={packetMs + 'ms'} calcMode="linear" repeatCount="indefinite"/>
+        </circle>}
       </g>
     })}
   </svg>

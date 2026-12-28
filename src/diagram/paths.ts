@@ -26,16 +26,21 @@ function extent(node: GridNode, toward: Point) {
 }
 
 function normal(a: Point, b: Point) {
-  return { x: Math.sign(a.y - b.y), y: Math.sign(b.x - a.x) }
+  const length = Math.hypot(b.x - a.x, b.y - a.y) || 1
+  return { x: (a.y - b.y) / length, y: (b.x - a.x) / length }
 }
 
 // Offset the complete elbow, including its corner, to keep the two directions parallel.
-function lane(points: Point[], a: GridNode, b: GridNode, offset: number) {
-  const path = points.map((p, i) => {
+export function parallelPath(points: Point[], offset: number) {
+  return points.map((p, i) => {
     const before = normal(points[i - 1] ?? p, p)
     const after = normal(p, points[i + 1] ?? p)
     return { x: p.x + (before.x + after.x) * offset, y: p.y + (before.y + after.y) * offset }
   })
+}
+
+function lane(points: Point[], a: GridNode, b: GridNode, offset: number) {
+  const path = parallelPath(points, offset)
   const trim = (node: GridNode, i: number, j: number) => {
     const radius = extent(node, points[j])
     path[i].x += Math.sign(points[j].x - points[i].x) * radius

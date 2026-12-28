@@ -4,22 +4,6 @@ import { ArrowLeft, ArrowRight, ChevronRight, Database, Gauge, Network, Search, 
 
 const topics = [
   {
-    label: tr('RAG và xếp hạng lại', 'RAG and reranking'), icon: Search,
-    title: tr('Làm sao đưa đúng điều luật lên đầu?', 'How do we put the right legal provision first?'),
-    current: tr('Hệ thống lấy tối đa 9 đoạn gần nhất theo vector ở cấu hình mặc định. Backend dùng các đoạn này để tạo câu trả lời và kiểm tra lại nguồn trích dẫn.', 'By default, vector search returns up to nine nearby passages. The backend uses them to generate an answer and checks its sources again.'),
-    steps: [tr('Từ khóa và vector', 'Keywords and vectors'), tr('Gộp bằng RRF', 'Fuse with RRF'), tr('Xếp hạng lại', 'Rerank'), tr('Trả lời kèm nguồn', 'Cite sources')],
-    proposal: tr('Khi câu hỏi có số điều hoặc tên văn bản, dùng BM25 để tìm chính xác từ khóa song song với tìm kiếm vector. Gộp hai danh sách theo thứ hạng bằng RRF. Một mô hình reranker sẽ đọc từng cặp câu hỏi và đoạn luật trước khi chọn nguồn cho LLM.', 'For questions that mention an article number or a document title, run BM25 keyword search alongside vector search. Combine both rankings with reciprocal rank fusion (RRF). A reranker then scores each question and passage pair to select sources for the LLM.'),
-    measure: tr('Dùng bộ câu hỏi có nhãn để đo tỷ lệ tìm đúng điều luật, vị trí của nguồn đúng và thời gian trả lời. Chấm riêng độ chính xác của trích dẫn.', 'Measure how often the correct article appears, its rank and response latency on a labeled question set. Score citation accuracy separately.'),
-  },
-  {
-    label: tr('Tự chọn tham số', 'Parameter tuning'), icon: Gauge,
-    title: tr('Khi kho luật lớn lên, cần tìm trong bao nhiêu cụm?', 'How many clusters should we search as the collection grows?'),
-    current: tr('Bộ V4 có 371.288 vector chia thành 16 cụm. Mỗi câu hỏi mặc định dò 8 cụm và lấy 9 kết quả. Các giá trị này được chọn từ thử nghiệm trên bộ dữ liệu trước.', 'V4 has 371,288 vectors in 16 clusters. By default, each query probes eight clusters and returns nine results. These settings come from tests on the previous dataset.'),
-    steps: [tr('Lấy mẫu', 'Sample queries'), tr('Thử cấu hình', 'Test settings'), tr('Đo độ bao phủ', 'Measure recall'), tr('Chọn theo độ trễ', 'Compare latency')],
-    proposal: tr('Khi dữ liệu tăng hoặc phân bố thay đổi, thử lại số cụm K, số cụm cần dò nProbe, độ sâu tìm kiếm HNSW efSearch và số kết quả topK trên một bản sao. Chỉ thay K sau khi đã phân cụm lại và kiểm tra vị trí các bản sao.', 'As the collection grows or shifts, test the cluster count K, probe count nProbe, HNSW search depth efSearch and result count topK on a copy. Change K only after reclustering and checking replica placement.'),
-    measure: tr('So với tìm kiếm vét cạn để đo Recall@K. Trong các cấu hình đạt yêu cầu về độ bao phủ, chọn p95 thấp nhất rồi kiểm tra lại bằng tập câu hỏi độc lập.', 'Measure Recall@K against exhaustive search. Among the configurations that meet the recall target, choose the lowest p95 latency and validate on a separate set of questions.'),
-  },
-  {
     label: tr('Phân bố lại dữ liệu', 'Data rebalancing'), icon: Database,
     title: tr('Thêm node mà vẫn đọc được dữ liệu', 'Adding a node while serving reads'),
     current: tr('Cụm hiện có 3 node và mỗi vector được lưu ở 2 node. Sơ đồ 6 node mô tả đích mở rộng. Việc chuyển dữ liệu trực tuyến vẫn là đề xuất.', 'Today two of the three nodes store each vector. The six-node model illustrates a possible expansion. Online migration is still a proposal.'),
@@ -43,19 +27,36 @@ const topics = [
     proposal: tr('Đặt Backend và Coordinator trên cloud, kết nối riêng tới dịch vụ Embedding của nhóm qua gRPC. Giữ bộ đệm gần nơi nhận truy vấn và đặt thời hạn cho lời gọi từ xa. Khi GPU mất kết nối, báo rõ những truy vấn chưa xử lý được.', 'Run the backend and Coordinator in the cloud. Connect privately to the local Embedding Service via gRPC. Cache vectors near the query endpoint and apply deadlines to remote calls. Clearly flag unserved requests if the GPU disconnects.'),
     measure: tr('So sánh chi phí, độ trễ p95 và tỷ lệ phục vụ thành công với phương án thuê GPU. Thử cả câu mới, câu đã lưu đệm và lúc đường truyền bị ngắt.', 'Compare cost, p95 latency and success rate against a rented GPU. Include new questions, cache hits and network outages.'),
   },
+  {
+    label: tr('RAG và xếp hạng lại', 'RAG and reranking'), icon: Search,
+    title: tr('Làm sao đưa đúng điều luật lên đầu?', 'How do we put the right legal provision first?'),
+    current: tr('Hệ thống lấy tối đa 9 đoạn gần nhất theo vector ở cấu hình mặc định. Backend dùng các đoạn này để tạo câu trả lời và kiểm tra lại nguồn trích dẫn.', 'By default, vector search returns up to nine nearby passages. The backend uses them to generate an answer and checks its sources again.'),
+    steps: [tr('Từ khóa và vector', 'Keywords and vectors'), tr('Gộp bằng RRF', 'Fuse with RRF'), tr('Xếp hạng lại', 'Rerank'), tr('Trả lời kèm nguồn', 'Cite sources')],
+    proposal: tr('Khi câu hỏi có số điều hoặc tên văn bản, dùng BM25 để tìm chính xác từ khóa song song với tìm kiếm vector. Gộp hai danh sách theo thứ hạng bằng RRF. Một mô hình reranker sẽ đọc từng cặp câu hỏi và đoạn luật trước khi chọn nguồn cho LLM.', 'For questions that mention an article number or a document title, run BM25 keyword search alongside vector search. Combine both rankings with reciprocal rank fusion (RRF). A reranker then scores each question and passage pair to select sources for the LLM.'),
+    measure: tr('Dùng bộ câu hỏi có nhãn để đo tỷ lệ tìm đúng điều luật, vị trí của nguồn đúng và thời gian trả lời. Chấm riêng độ chính xác của trích dẫn.', 'Measure how often the correct article appears, its rank and response latency on a labeled question set. Score citation accuracy separately.'),
+  },
+  {
+    label: tr('Tự chọn tham số', 'Parameter tuning'), icon: Gauge,
+    title: tr('Khi kho luật lớn lên, cần tìm trong bao nhiêu cụm?', 'How many clusters should we search as the collection grows?'),
+    current: tr('Bộ V4 có 371.288 vector chia thành 16 cụm. Mỗi câu hỏi mặc định dò 8 cụm và lấy 9 kết quả. Các giá trị này được chọn từ thử nghiệm trên bộ dữ liệu trước.', 'V4 has 371,288 vectors in 16 clusters. By default, each query probes eight clusters and returns nine results. These settings come from tests on the previous dataset.'),
+    steps: [tr('Lấy mẫu', 'Sample queries'), tr('Thử cấu hình', 'Test settings'), tr('Đo độ bao phủ', 'Measure recall'), tr('Chọn theo độ trễ', 'Compare latency')],
+    proposal: tr('Khi dữ liệu tăng hoặc phân bố thay đổi, thử lại số cụm K, số cụm cần dò nProbe, độ sâu tìm kiếm HNSW efSearch và số kết quả topK trên một bản sao. Chỉ thay K sau khi đã phân cụm lại và kiểm tra vị trí các bản sao.', 'As the collection grows or shifts, test the cluster count K, probe count nProbe, HNSW search depth efSearch and result count topK on a copy. Change K only after reclustering and checking replica placement.'),
+    measure: tr('So với tìm kiếm vét cạn để đo Recall@K. Trong các cấu hình đạt yêu cầu về độ bao phủ, chọn p95 thấp nhất rồi kiểm tra lại bằng tập câu hỏi độc lập.', 'Measure Recall@K against exhaustive search. Among the configurations that meet the recall target, choose the lowest p95 latency and validate on a separate set of questions.'),
+  },
 ]
 
 export function ScaleRoadmap() {
   const [index, setIndex] = useState(0)
   const topic = topics[index]
-  const hosts = new URLSearchParams(location.search).get('layout') === 'hosts'
+  const back = new URL(location.href)
+  back.searchParams.delete('view')
   return <main className="scale-map">
     <div className="stage-heading">
       <div>
         <h1>{tr('Hướng phát triển', 'Future work')}</h1>
         <p>{tr('Các đề xuất cho phiên bản tiếp theo của hệ thống tra cứu luật.', 'Proposals for the next version of the legal search system.')}</p>
       </div>
-      <a className="scale-link" href={hosts ? '?scale=1&layout=hosts' : '?scale=1'}><ArrowLeft size={16}/> {tr('Mô hình AWS', 'AWS model')}</a>
+      <a className="scale-link" href={back.href}><ArrowLeft size={16}/> {back.searchParams.has('layout') ? tr('Mô phỏng AWS', 'AWS simulation') : tr('Phương án mở rộng', 'Scaling plan')}</a>
     </div>
     <div className="scale-roadmap">
       <div role="group" aria-label={tr('Chọn hướng phát triển', 'Select a proposal')}>

@@ -4,10 +4,12 @@
   grid-template-columns: minmax(0, 1fr);
   gap: 11px;
 }
-.scale-map .stage-heading strong { color: var(--tone-purple); }
+@media (max-width: 900px) {
+  .scale-map { scroll-margin-top: var(--top); }
+}
 .scale-tabs { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
 .scale-tabs .mode button { font-family: inherit; }
-.scale-map .stage-heading h1 { font-size: clamp(22px, 1.9vw, 29px); }
+.scale-map .stage-heading h2 { font-size: clamp(21px, 1.65vw, 26px); letter-spacing: -.02em; }
 .scale-choices, .scale-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .scale-choices button {
   color: var(--body);
@@ -36,32 +38,38 @@
   border-bottom: 1px solid var(--line);
   background: var(--panel);
 }
-.scale-bar p { flex: 1 1 min(440px, 100%); text-wrap: pretty; }
+.scale-progress { flex: 1 1 min(480px, 100%); }
+.scale-progress p { text-wrap: pretty; }
+.scale-progress [data-phase=request] { color: var(--wire-request); }
+.scale-progress [data-phase=response] { color: var(--wire-response); }
+.scale-progress [data-phase=write] { color: var(--wire-write); }
+.scale-bar select {
+  background: var(--panel); color: var(--ink); font: inherit; padding: 0 6px;
+  border: none; border-right: 1px solid var(--line); cursor: pointer;
+}
+.scale-stage [data-route]:not([data-flow]), .scale-stage [data-motion=false] { opacity: .78; }
+.scale-stage [data-motion=false] .diagram-route { stroke-width: 1.7; }
+.scale-stage[data-mode="2d"][data-layout=layers] { grid-template-rows: auto clamp(685px, 100dvh - 264px, 880px) auto; }
 .scale-stage[data-mode="2d"] { grid-template-rows: auto clamp(525px, 100dvh - 305px, 820px) auto; }
-.scale-description span { display: inline-flex; align-items: center; gap: 8px; }
-.scale-description span::before { content: ''; width: 28px; border-top: 3px solid var(--wire-request); }
-.scale-stage [data-signal=request] .diagram-route { stroke-width: 2.8; opacity: 1; }
-.scale-stage [data-signal=idle] .diagram-route { opacity: .35; }
+.scale-stage [data-signal]:not([data-motion=false]) .diagram-route { stroke-width: 2.8; opacity: 1; }
+.scale-stage [data-signal=idle] .diagram-route { opacity: .5; }
 /* In this dense map the automatic zone legend can float above unrelated services. */
 .scale-stage[data-layout=layers] .diagram-zone :is(rect, text) { display: none; }
 .scale-stage[data-layout=hosts] .diagram-zone polygon { stroke-width: 1.7; stroke-opacity: .78; }
 .scale-stage[data-layout=hosts] .diagram-zone:first-of-type polygon { stroke-width: 2.2; fill-opacity: .025; }
 .scale-stage .diagram-caption { font-size: clamp(11px, 1.1vw, 15px); }
-.scale-description, .scale-notes {
+.scale-description {
   padding: 14px 18px;
   font-size: 14px;
   color: var(--body);
   display: grid;
   gap: var(--gutter);
-}
-.scale-description {
   border-top: 1px solid var(--line);
   background: var(--panel);
-  grid-template-columns: 1.2fr 1fr;
+  grid-template-columns: auto 1fr;
+  align-items: center;
 }
-.scale-description p:first-child { font-weight: 500; color: var(--ink); }
-.scale-notes { grid-template-columns: repeat(3, 1fr); }
-.scale-notes strong { display: block; color: var(--ink); margin-bottom: 5px; }
+.scale-description p { text-wrap: pretty; }
 .scale-link {
   display: inline-flex;
   align-items: center;
@@ -126,6 +134,6 @@
   .scale-stage { grid-template-rows: auto min(210vw, 1050px) auto; }
   .scale-stage .diagram { touch-action: pan-y; }
   .scale-choices button { font-size: 13px; padding: 7px 10px; }
-  .scale-description, .scale-notes { grid-template-columns: 1fr; gap: 10px; padding: 12px; }
+  .scale-description { grid-template-columns: 1fr; gap: 10px; padding: 12px; }
   .scale-bar { padding: 10px 12px; font-size: 13px; }
 }

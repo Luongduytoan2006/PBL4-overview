@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { cases, scaleScene } from '../src/scale.ts'
+import { cases, playPhase, scalePhases, scaleScene } from '../src/scale.ts'
 import { deploymentDepth, machinesByHost } from '../src/scaleDepth.ts'
 import { floorPlan, home } from '../src/diagram/geometry.ts'
 
@@ -9,14 +9,55 @@ function route(scenario) {
     .sort((a, b) => a.at - b.at).map(e => [e.from, e.to])
 }
 
-test('Cloudflare chỉ phân phối Frontend. Một câu hỏi chọn đúng một máy mỗi tầng', () => {
+test('Cloudflare chỉ phân phối Frontend. Một câu hỏi dùng một Embedding và đọc ba nút', () => {
   assert.deepEqual(route('frontend'), [['cdn', 'client']])
   assert.deepEqual(route('query'), [
     ['client', 'api-lb'], ['api-lb', 'be1'], ['be1', 'internal-lb'], ['internal-lb', 'coord1'],
-    ['coord1', 'grpc-lb'], ['grpc-lb', 'embed1'], ['coord1', 'n5'], ['coord1', 'laws'],
+    ['coord1', 'grpc-lb'], ['grpc-lb', 'embed1'], ['coord1', 'n1'], ['coord1', 'n3'], ['coord1', 'n5'], ['coord1', 'laws'],
   ])
-  assert.deepEqual(route('cache'), route('query').map(pair => pair.map(id => id === 'be1' || id === 'coord1' ? id.replace('1', '2') : id)))
+  assert.deepEqual(route('cache'), route('query').map(pair => pair.map(id => id === 'be1' || id === 'coord1' ? id.replace('1', '2') : id === 'n1' ? 'n2' : id)))
   assert.equal(scaleScene('cache', '2d', false).nodes.find(n => n.id === 'embed1').badge, 'Trúng L1')
+})
+
+test('Đọc đồng thời ba cụm từ ba máy lưu trữ, nhận đủ phản hồi trước khi tra luật', () => {
+  for (const scenario of ['query', 'cache', 'replica', 'host', 'embedding']) {
+    const scene = scaleScene(scenario, '2d', false)
+    const steps = scalePhases(scenario).map(p => playPhase(scene, p, 1000).edges.filter(e => e.motion !== false))
+    const reads = steps[8]
+    assert.equal(new Set(reads.map(e => e.to)).size, 3)
+    assert.deepEqual(reads.map(e => scene.nodes.find(n => n.id === e.to).badge), ['C0', 'C2', 'C10'])
+    assert.equal(steps[10][0].to, 'laws')
+    for (const [a,b] of [[0,15],[1,14],[2,13],[3,12],[4,7],[5,6],[8,9],[10,11]]) {
+      assert.deepEqual(steps[b].map(e => [e.from, e.to, e.kind]), steps[a].map(e => [e.to, e.from, 'response']))
+    }
+  }
+})
+
+test('Hai chiều luôn có đường riêng, chỉ gói của lượt hiện tại di chuyển', () => {
+  for (const scenario of ['query', 'host', 'replica', 'cache', 'embedding']) {
+    const scene = scaleScene(scenario, '3d', false)
+    for (const model of [scene, deploymentDepth(scene, false)]) {
+      for (const phase of scalePhases(scenario)) {
+        const {edges} = playPhase(model, phase, 1000)
+        assert.equal(edges.length, 20)
+        const moving = edges.filter(e => e.motion)
+        assert.equal(moving.length, phase.at === 6 ? 3 : 1)
+        assert.ok(moving.every(e => e.kind === phase.kind))
+        for (const request of edges.filter(e => e.kind === 'request')) {
+          const reply = edges.find(e => e.from === request.to && e.to === request.from)
+          assert.equal(reply.kind, 'response')
+          assert.ok(!request.motion || !reply.motion)
+          const back = [...reply.path].reverse()
+          assert.ok(request.path.every(({x, y}, i) => Math.hypot(x - back[i].x, y - back[i].y) > 1))
+        }
+      }
+    }
+  }
+  for (const [scenario, kind, count] of [['backup', 'write', 3], ['frontend', 'response', 1]]) {
+    const {edges} = playPhase(scaleScene(scenario, '3d', false), scalePhases(scenario)[0], 1000)
+    assert.equal(edges.length, count)
+    assert.ok(edges.every(e => e.kind === kind))
+  }
 })
 
 test('Kho riêng nhận DB luật và hai nguồn của C10, không tham gia tra cứu hay chuyển tuyến', () => {
@@ -42,7 +83,7 @@ test('Sơ đồ có cùng các máy, đường gọi và vị trí riêng trên 
     assert.ok(edges.every(e => ids.has(e.from) && ids.has(e.to)))
     assert.equal(nodes.filter(n => n.model === 'storage').length, 6)
     assert.equal(edges.filter(e => e.from === 'grpc-lb').length, 3)
-    assert.deepEqual(edges, scaleScene(key, '2d', false).edges)
+    assert.deepEqual(edges.map(({path, ...edge}) => edge), scaleScene(key, '2d', false).edges)
   }
 })
 
@@ -60,19 +101,25 @@ test('VPC có ba EC2 tách hai bản C10, chỉ mất các dịch vụ trên má
   assert.ok(route('host').flat().includes('embed2'))
 })
 
-test('Theo máy 3D có đủ lượt gọi, đường vuông góc không cắt nhau hay xuyên máy khác', () => {
+test('Hai sơ đồ 3D có đủ lượt gọi, đường vuông góc không cắt nhau hay xuyên máy khác', () => {
   // At the initial camera angle the routing lanes lie on a half-unit grid.
   const c = Math.cos(home.yaw), s = Math.sin(home.yaw)
   const project = ({x, y}) => [Math.round(2 * (c*x - s*y)), Math.round(2 * (s*x + c*y))]
   for (const narrow of [false, true]) for (const key of Object.keys(cases)) {
-    const scene = deploymentDepth(scaleScene(key, '3d', narrow), narrow)
+    const layers = scaleScene(key, '3d', narrow)
+    for (const scene of [{...layers, edges: layers.edges.filter(e => e.kind === 'request')}, deploymentDepth(layers, narrow)]) {
+      checkRoutes(scene, key)
+    }
+  }
+  function checkRoutes(scene, key) {
     const {sites, paths} = floorPlan(scene)
-    assert.equal(paths.length, key === 'frontend' ? 1 : key === 'backup' ? 3 : 8)
-    const used = new Set()
+    assert.equal(paths.length, key === 'frontend' ? 1 : key === 'backup' ? 3 : 10)
+    const used = new Map()
     for (const [i, path] of paths.entries()) {
       const {from, to} = scene.edges[i]
       const others = sites.filter(p => p.id !== from && p.id !== to).map(project)
       const points = path.map(project)
+      let previous = from
       for (let j = 1; j < points.length; j++) {
         const [x, y] = points[j - 1], [tx, ty] = points[j]
         assert.notEqual(x === tx, y === ty, key)
@@ -81,9 +128,11 @@ test('Theo máy 3D có đủ lượt gọi, đường vuông góc không cắt n
           if (step === length && j === points.length - 1) continue
           const u = x + step * Math.sign(tx - x), v = y + step * Math.sign(ty - y)
           const cell = u + '/' + v
-          assert.ok(!used.has(cell), key + ' crossed at ' + cell)
+          // Branches from one Coordinator may share a prefix, never cross or rejoin.
+          if (used.has(cell)) assert.equal(used.get(cell), previous, key + ' crossed at ' + cell)
           assert.ok(others.every(([a, b]) => Math.hypot(a - u, b - v) >= 3), key + ' blocked at ' + cell)
-          used.add(cell)
+          used.set(cell, previous)
+          previous = cell
         }
       }
     }

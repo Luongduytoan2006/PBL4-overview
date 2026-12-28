@@ -1,8 +1,8 @@
-import { useEffect, useState } from 'react'
-import { ArrowRight, ArrowUpRight, Github, GraduationCap, Server } from 'lucide-react'
+import { useEffect } from 'react'
+import { ArrowRight, ArrowUpRight, Github, GraduationCap } from 'lucide-react'
 import { Header } from './Navigation.tsx'
 import { Architecture } from './Architecture.tsx'
-import { href, mapHref } from './navigation.ts'
+import { mapHref } from './navigation.ts'
 import { en } from './language.ts'
 import './intro.css'
 
@@ -18,43 +18,6 @@ const tech = [
   [en ? 'Encoding' : 'Mã hóa', 'BGE-M3 · PyTorch · CUDA'],
   [en ? 'Storage' : 'Lưu trữ', 'PostgreSQL 17 · Python · FAISS HNSW'],
 ]
-
-// V4, 27 Dec 2026. Each row is one run of the same 20 queries against the Coordinator.
-const trials = [
-  [16, 20, 20, en ? 'All three nodes are available.' : 'Cả ba nút đều sẵn sàng.'],
-  [16, 20, 20, en ? 'Replicas cover every cluster when node 2 stops.' : 'Các bản sao vẫn phủ đủ 16 cụm khi dừng nút 2.'],
-  [11, 3, 17, en ? 'Only node 1 remains. Seventeen searches returned a warning.' : 'Chỉ còn nút 1. Có 17 lượt trả kết quả kèm cảnh báo thiếu tuyến.'],
-  [0, 0, 0, en ? 'All 20 searches returned HTTP 503.' : 'Cả 20 lượt đều trả về lỗi HTTP 503.'],
-] as const
-
-function Evidence() {
-  const [loss, setLoss] = useState(1)
-  const [coverage, complete, hits, finding] = trials[loss]
-  const labels = en ? ['All online', 'Stop N2', 'Stop N2 and N3', 'Stop all'] : ['Đủ ba nút', 'Dừng N2', 'Dừng N2 và N3', 'Dừng cả ba']
-  return <section className="intro-evidence intro-wrap">
-    <div>
-      <span className="intro-eyebrow">{en ? 'V4 experiment · 27 Dec 2026' : 'Kiểm nghiệm V4 · 27/12/2026'}</span>
-      <h2>{en ? 'What if a node goes offline?' : 'Nếu một nút ngừng hoạt động?'}</h2>
-      <p>{en ? 'Three storage processes ran on one machine. For each case, the team sent the same 20 questions to the Coordinator one at a time. Each search targeted eight clusters and returned up to nine passages.' : 'Nhóm chạy ba tiến trình lưu trữ trên một máy. Ở mỗi trạng thái, nhóm gửi tuần tự cùng 20 câu hỏi đến Coordinator. Mỗi lượt tìm trong 8 cụm và lấy tối đa 9 đoạn luật.'}</p>
-      <a href={href('tinh-huong', 'offline')}>{en ? 'Simulate an outage' : 'Thử ngắt nút trong mô phỏng'}<ArrowRight size={17}/></a>
-    </div>
-    <div className="intro-trial">
-      <div role="group" aria-label={en ? 'Measured scenario' : 'Trạng thái khi đo'}>
-        {labels.map((label, i) => <button key={i} aria-pressed={i === loss} onClick={() => setLoss(i)}>{label}</button>)}
-      </div>
-      <div aria-live="polite">
-        <strong><Server size={19}/>{finding}</strong>
-        {([
-          [en ? 'Readable clusters' : 'Cụm đọc được', coverage, 16],
-          [en ? 'All 8 clusters reached' : 'Lượt đọc đủ 8 cụm', complete, 20],
-          [en ? 'Target in top 9' : 'Lượt tìm thấy đoạn đích', hits, 20],
-        ] as const).map(([label, value, max]) => <div className="intro-bar" key={label}>
-          <span>{label}</span><div><i style={{ width: value / max * 100 + '%' }}/></div><b>{value}/{max}</b>
-        </div>)}
-      </div>
-    </div>
-  </section>
-}
 
 export function Intro() {
   useEffect(() => {
@@ -73,7 +36,7 @@ export function Intro() {
             </div>
           </div>
           <h1>{en ? <><em>Distributed</em><br/>vector database</> : <>Cơ sở dữ liệu<br/>vector <em>phân tán</em></>}</h1>
-          <p>{en ? 'Find Vietnamese laws by meaning. Follow a question across the system and see how replicas keep search running when a storage node fails.' : 'Tra cứu pháp luật tiếng Việt theo ngữ nghĩa. Theo dấu một câu hỏi để xem cách các bản sao giúp hệ thống tiếp tục tìm kiếm khi một nút lưu trữ gặp sự cố.'}</p>
+          <p>{en ? 'A storage node fails during a legal search. How does the system find another copy and keep the search running? When an empty node takes its place, how do we verify that every vector was restored correctly?' : 'Dữ liệu được phân tán thế nào để bạn vẫn tra cứu được luật khi một nút gặp sự cố? Khi thay nút hỏng bằng một nút trống, làm sao biết dữ liệu đã được phục hồi đúng và đủ?'}</p>
           <div className="intro-actions">
             <a href={mapHref()}>{en ? 'Explore the system' : 'Khám phá hệ thống'}<ArrowRight size={18}/></a>
             <a href="https://github.com/Luongduytoan2006/PBL4-overview" target="_blank" rel="noreferrer">
@@ -92,7 +55,6 @@ export function Intro() {
           ['2', en ? 'copies per vector' : 'bản mỗi vector'],
         ].map(([number, label]) => <div key={label}><dt>{label}</dt><dd>{number}</dd></div>)}
       </dl>
-      <Evidence/>
       <div className="intro-about">
         <section className="intro-wrap">
           <div>

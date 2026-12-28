@@ -1,12 +1,13 @@
 import { tr } from './language.ts'
-import type { Scene, Unit, ViewMode } from './schema.ts'
+import { parallelPath } from './diagram/paths.ts'
+import type { Link, Scene, Unit, ViewMode } from './schema.ts'
 import { node } from './diagram/parts.ts'
 import { machinesByHost, scaleDepth } from './scaleDepth.ts'
 
 export const cases = {
   query: {
     label: tr('Câu hỏi mới', 'New question'),
-    description: tr('Backend 1 chuyển câu hỏi đến Coordinator 1. Embedding 1 tạo vector. Với cụm C10, Coordinator đọc N5 rồi lấy văn bản từ kho luật.', 'Backend 1 forwards the question to Coordinator 1. Embedding 1 produces a vector. For C10, the Coordinator reads N5 and retrieves the text from the law database.'),
+    description: tr('Coordinator đọc song song N1, N3 và N5, gộp kết quả rồi tra kho luật theo ID.', 'The Coordinator searches N1, N3 and N5 in parallel, merges results and fetches legal text by ID.'),
   },
   frontend: {
     label: tr('Tải giao diện', 'Load interface'),
@@ -14,7 +15,7 @@ export const cases = {
   },
   cache: {
     label: tr('Hỏi lại', 'Ask again'),
-    description: tr('Lượt sau qua Backend 2 và Coordinator 2 nhưng vẫn đến Embedding 1. L1 trả vector từ RAM. Coordinator vẫn phải tìm đoạn luật trên N5.', 'The next request goes through Backend 2 and Coordinator 2, but still reaches Embedding 1. L1 returns the vector from RAM. The Coordinator still searches N5.'),
+    description: tr('Embedding 1 trả vector từ RAM. Coordinator 2 vẫn tìm kiếm trên N2, N3 và N5.', 'Embedding 1 returns a cached vector. Coordinator 2 still searches N2, N3 and N5.'),
   },
   embedding: {
     label: tr('Embedding 1 dừng', 'Embedding 1 down'),
@@ -22,11 +23,11 @@ export const cases = {
   },
   replica: {
     label: tr('N5 dừng', 'N5 down'),
-    description: tr('Cụm C10 có hai bản trên N5 và N6. Khi N5 mất kết nối, Coordinator đọc bản còn lại trên N6. Bốn nút khác không giữ C10.', 'C10 has copies on N5 and N6. When N5 disconnects, the Coordinator reads N6. The other four nodes do not hold C10.'),
+    description: tr('N5 dừng nên Coordinator đọc C10 từ N6. N1 và N3 vẫn phục vụ hai cụm còn lại.', 'When N5 stops, the Coordinator reads C10 from N6. N1 and N3 still serve the other two clusters.'),
   },
   host: {
     label: tr('EC2 1 dừng', 'EC2 1 down'),
-    description: tr('EC2 1 dừng kéo theo Backend 1, Coordinator 1, Embedding 1, N1 và N4. Các bộ cân bằng tải chọn EC2 2 cho lượt mới. C10 vẫn đọc được trên N5.', 'Losing EC2 1 takes down Backend 1, Coordinator 1, Embedding 1, N1 and N4. The load balancers choose EC2 2 for a new request. C10 is still available on N5.'),
+    description: tr('EC2 2 tiếp nhận tra cứu. N2 thay N1 để đọc C0, còn N3 và N5 tiếp tục phục vụ.', 'EC2 2 takes over. N2 replaces N1 for C0, while N3 and N5 continue serving reads.'),
   },
   backup: {
     label: tr('Sao lưu', 'Backup'),
@@ -38,6 +39,12 @@ export type Scenario = keyof typeof cases
 const servers = [1, 2]
 const encoders = [1, 2, 3]
 const stores = [1, 2, 3, 4, 5, 6]
+// Three example clusters, each with two replicas in different availability zones.
+const replicas = [
+  {cluster: 'C0', nodes: ['n1', 'n2']},
+  {cluster: 'C2', nodes: ['n3', 'n4']},
+  {cluster: 'C10', nodes: ['n5', 'n6']},
+]
 const failures: Partial<Record<Scenario, string[]>> = {replica: ['n5'], embedding: ['embed1'], host: machinesByHost[0]}
 // Five horizontal tiers in a 1000 x 600 plan. The 3D camera has its own layout.
 const machines: Unit[] = [
@@ -52,7 +59,7 @@ const machines: Unit[] = [
   node('router', 500, 240, {id: 'internal-lb', label: tr('ALB nội bộ', 'Internal ALB'), tone: 'teal',
     detail: tr('Bộ cân bằng tải trong mạng riêng chọn một Coordinator cho mỗi yêu cầu của Backend.', 'A private load balancer selects a Coordinator for each backend request.')}),
   ...servers.map(i => node('coord', i === 1 ? 305 : 695, 300, {id: 'coord' + i, label: 'Coordinator ' + i,
-    detail: tr('Coordinator lấy vector, chọn bản đọc của từng cụm và tra nội dung từ kho luật. Ví dụ này theo dõi riêng cụm C10.', 'The Coordinator obtains a vector, chooses a replica per cluster and fetches legal text. This example follows C10.')})),
+    detail: tr('Coordinator lấy vector, chọn bản đọc của từng cụm và tra nội dung từ kho luật.', 'The Coordinator obtains a vector, chooses a replica per cluster and fetches legal text.')})),
   node('vault', 923, 420, {detail: tr('Kho độc lập với ba EC2. Một bộ gồm DB luật, tâm cụm và dữ liệu của cả sáu node. Giữ năm mốc đã xác minh. DB ứng dụng được quản lý riêng.', 'The archive is independent of the three EC2 hosts. A backup includes the law database, centroids and all six stores. Five verified backups are retained. The application database is managed separately.')}),
   node('laws', 500, 300, {detail: tr('Amazon RDS for PostgreSQL giữ văn bản luật. Coordinator tra nội dung theo ID do các node lưu trữ trả về.', 'Amazon RDS for PostgreSQL stores legal text. The Coordinator fetches passages by the IDs returned by storage nodes.')}),
   node('router', 405, 360, {id: 'grpc-lb', label: 'ALB gRPC', tone: 'teal',
@@ -60,16 +67,48 @@ const machines: Unit[] = [
   ...encoders.map(i => node('embed', 120 + (i - 1) * 285, 420, {id: 'embed' + i, label: 'Embedding ' + i,
     detail: tr('Mỗi dịch vụ có L1 trong RAM, L2 trên SQLite và worker Python riêng. Nếu cả hai tầng đều thiếu vector, worker chạy BGE-M3 trên GPU.', 'Each service has its own L1 in RAM, L2 in SQLite and Python worker. If both caches miss, the worker runs BGE-M3 on the GPU.')})),
   ...stores.map((i, index) => node('n1', 90 + index * 164, 540, {
-    id: 'n' + i, label: 'N' + i, badge: i >= 5 ? 'C10' : undefined,
-    detail: i >= 5 ? tr('Nút lưu trữ này giữ một bản của cụm C10. Mỗi lượt đọc cụm chỉ cần một bản sẵn sàng.', 'This node holds a copy of C10. One available copy is enough for a cluster read.')
-      : tr('Nút lưu trữ này phục vụ các cụm khác. Mỗi cụm có hai bản trên hai nút khác nhau.', 'This node serves other clusters. Each cluster has two copies on distinct nodes.'),
+    id: 'n' + i, label: 'N' + i,
+    detail: tr('Mỗi cụm có hai bản ở hai vùng khác nhau. Coordinator chọn một bản để đọc.', 'Each cluster has two replicas in separate zones. The Coordinator selects one to read.'),
   })),
 ]
+
+export type Phase = {at: number; kind: 'request' | 'response' | 'write'}
+
+export function scalePhases(scenario: Scenario): Phase[] {
+  if (scenario === 'backup') return [{at: 0, kind: 'write'}]
+  if (scenario === 'frontend') return [{at: 0, kind: 'response'}]
+  // The embedding RPC completes before the reads. Merge their replies before fetching text.
+  const send = (at: number): Phase => ({at, kind: 'request'})
+  const reply = (at: number): Phase => ({at, kind: 'response'})
+  return [
+    send(0), send(1), send(2), send(3), send(4), send(5), reply(5), reply(4),
+    send(6), reply(6), send(7), reply(7), reply(3), reply(2), reply(1), reply(0),
+  ]
+}
+
+// Separate the two directions along the same elbows, even on a rotated 3D floor.
+export function scaleLanes(edge: Link, phase: Phase, gap: number): Link[] {
+  if (edge.kind === 'idle') return [edge]
+  if (edge.to === 'vault') return [{...edge, kind: 'write'}]
+  if (edge.from === 'cdn') return [{...edge, kind: 'response'}]
+  const current = edge.at === phase.at
+  return [
+    {...edge, at: 0, motion: current && phase.kind === 'request',
+      path: edge.path && parallelPath(edge.path, gap)},
+    {...edge, at: 0, motion: current && phase.kind === 'response', kind: 'response',
+      from: edge.to, to: edge.from, path: edge.path && parallelPath([...edge.path].reverse(), gap)},
+  ]
+}
+
+export function playPhase(scene: Scene, phase: Phase, packetMs: number): Scene {
+  const edges = scene.edges.filter(e => e.kind !== 'idle').flatMap(edge => scaleLanes(edge, phase, .52))
+  return {...scene, edges, packetMs}
+}
 
 export function scaleScene(scenario: Scenario, mode: ViewMode, narrow: boolean): Scene {
   const offline = new Set(failures[scenario])
   const encoder = offline.has('embed1') ? 'embed2' : 'embed1'
-  const storage = offline.has('n5') ? 'n6' : 'n5'
+  const reads = replicas.map(({nodes}) => nodes.find(id => !offline.has(id) && !(scenario === 'cache' && id === 'n1')))
   const backup = scenario === 'backup'
   const frontend = scenario === 'frontend'
   const query = !frontend && !backup
@@ -77,9 +116,10 @@ export function scaleScene(scenario: Scenario, mode: ViewMode, narrow: boolean):
   const coordinator = 'coord' + server
   const nodes = machines.map(unit => ({
     ...unit,
+    ...(query && unit.model === 'storage' && {badge: replicas.find(r => r.nodes.includes(unit.id))?.cluster}),
     ...(query && unit.id === encoder && {badge: scenario === 'cache' ? tr('Trúng L1', 'L1 hit') : 'BGE-M3'}),
     ...(backup && (unit.id === 'n5' || unit.id === 'n6') && {badge: tr('Đối chiếu C10', 'Verify C10')}),
-    ...(offline.has(unit.id) && {status: 'down' as const, badge: unit.badge === 'C10' ? tr('C10 · Dừng', 'C10 · Down') : tr('Dừng', 'Stop')}),
+    ...(offline.has(unit.id) && {status: 'down' as const, badge: tr('Đã ngắt', 'Offline')}),
   }))
   const edges: Scene['edges'] = []
   function link(from: string, to: string, at: number, active: boolean) {
@@ -93,16 +133,17 @@ export function scaleScene(scenario: Scenario, mode: ViewMode, narrow: boolean):
     link('be' + i, 'internal-lb', 2, active)
     link('internal-lb', 'coord' + i, 3, active)
   }
-  // Fan out from one Coordinator. Only one holder of C10 receives the read.
+  // One parallel read per example cluster, then a single lookup by ID.
   link('be' + server, 'llm', 0, false)
   link('be' + server, 'appdb', 0, false)
   link(coordinator, 'grpc-lb', 4, query)
   for (const i of encoders) link('grpc-lb', 'embed' + i, 5, query && encoder === 'embed' + i)
-  for (const i of stores) link(coordinator, 'n' + i, 6, query && storage === 'n' + i)
+  for (const i of stores) link(coordinator, 'n' + i, 6, query && reads.includes('n' + i))
   link(coordinator, 'laws', 7, query)
   if (backup) {
     // Show the inputs for one cluster. These arrows indicate data flow, not RPCs.
     for (const source of ['laws', 'n5', 'n6']) link(source, 'vault', 0, true)
   }
-  return {nodes: mode === '3d' ? scaleDepth(nodes, narrow) : nodes, edges, zones: [{label: 'Storage', ids: stores.map(i => 'n' + i), tone: 'blue'}]}
+  const scene: Scene = {nodes, edges, zones: [{label: 'Storage', ids: stores.map(i => 'n' + i), tone: 'blue'}]}
+  return mode === '3d' ? scaleDepth(scene, narrow) : scene
 }

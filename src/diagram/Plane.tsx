@@ -119,12 +119,12 @@ export function Plane({scene, frame, depth, routes}: {
       const {path, angle, to, label, from} = routes[i]
       const color = signals[edge.kind]
       const idle = edge.kind === 'idle', fail = edge.kind === 'error'
-      return <g key={i} color={color} data-signal={edge.kind}>
+      return <g key={i} color={color} data-signal={edge.kind} data-motion={edge.motion}>
         <path d={path} className="diagram-route" fill="none" stroke="currentColor" strokeWidth="1.8"
           strokeDasharray={idle || fail ? '6 5' : undefined} opacity={idle ? .5 : .76} />
         <path d="M2 0 L-8 -4 L-6 0 L-8 4Z" transform={`translate(${to.x} ${to.y}) rotate(${angle})`} fill={color} />
         {edge.label && <text className="diagram-edge-label" x={label.x} y={label.y + 3.5} textAnchor="middle" fill={color}>{edge.label}</text>}
-        <g className="diagram-packet" opacity={idle ? 0 : 1} transform={`translate(${from.x} ${from.y})`}>
+        <g className="diagram-packet" opacity={idle || edge.motion === false ? 0 : 1} transform={`translate(${from.x} ${from.y})`}>
           <circle r="10" fill="currentColor" opacity=".15"/>
           {edge.kind === 'write'
             ? <rect x="-4.5" y="-4.5" width="9" height="9" rx="1.8" fill="currentColor" transform="rotate(45)"/>

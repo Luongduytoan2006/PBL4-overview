@@ -21,6 +21,7 @@ export interface Link {
   from: string
   to: string
   direct?: boolean
+  motion?: boolean
   path?: FloorPoint[]
   kind: Signal
   at: number

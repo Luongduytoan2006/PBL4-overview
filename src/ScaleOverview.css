@@ -1,0 +1,25 @@
+.scale-overview {
+  margin: 0 var(--gutter) 14px;
+  border-bottom: 1px solid var(--line);
+}
+.scale-overview h1 {
+  margin: 14px 0 10px;
+  font-size: clamp(21px, 1.65vw, 26px);
+  letter-spacing: -.02em;
+}
+.scale-overview article {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 24px minmax(200px, 19%) 1fr;
+  gap: clamp(10px, 1.25vw, 22px);
+  padding: 14px 0;
+  border-top: 1px solid var(--line);
+}
+.scale-overview article > svg { color: var(--tone-purple); }
+.scale-overview h2 { font-size: 15px; font-weight: 600; }
+.scale-overview strong { font-size: 14px; font-weight: 500; color: var(--tone-purple); }
+.scale-overview p { color: var(--body); font-size: clamp(14px, 1vw, 16px); line-height: 1.6; text-wrap: pretty; }
+@media (max-width: 680px) {
+  .scale-overview article { grid-template-columns: 24px 1fr; gap: 6px 12px; }
+  .scale-overview article p { grid-column: 2; }
+}

@@ -153,6 +153,7 @@ function useClock(root: Host, frame: Frame, routes: ReturnType<typeof tracks>, w
       const phase = (timer.elapsed - timer.delay) % period / duration
       for (const ring of rings) ring.setAttribute('opacity', '0')
       for (const {edge, route, element, ring} of paths) {
+        if (edge.motion === false) continue
         const t = timer.still && paused && timer.elapsed === 0 ? .5 : phase - edge.at
         if (edge.kind !== 'idle' && t > .9 && t < 1.29) {
           ring.setAttribute('color', signals[edge.kind])
