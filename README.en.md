@@ -7,7 +7,7 @@ Can a legal search engine still retrieve the right passage when a storage node g
 ## Explore
 
 - [Introduction](https://pbl4.luongduytoan.io.vn/?lang=en) — select a component, step through the animated query and compare outage measurements.
-- [Overview](https://pbl4.luongduytoan.io.vn/?lang=en#/toan-canh/overview/1) — follow ten hops from Mai’s browser to storage and back in 2D or 3D.
+- [Overview](https://pbl4.luongduytoan.io.vn/?lang=en#/toan-canh/overview/1) — follow twelve hops from Mai’s browser to storage and back in 2D or 3D.
 - [Scenarios](https://pbl4.luongduytoan.io.vn/?lang=en#/tinh-huong/offline/1) — try eight experiments covering routing, availability, recovery, caching and GPU queues.
 - [Scaling](https://pbl4.luongduytoan.io.vn/?scale=1&lang=en) — explore the proposed AWS deployment and [five directions for future work](https://pbl4.luongduytoan.io.vn/?scale=1&view=roadmap&lang=en).
 

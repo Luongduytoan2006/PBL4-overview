@@ -7,7 +7,7 @@ import { machinesByHost, scaleDepth } from './scaleDepth.ts'
 export const cases = {
   query: {
     label: tr('Câu hỏi mới', 'New question'),
-    description: tr('Coordinator đọc song song N1, N3 và N5, gộp kết quả rồi tra kho luật theo ID.', 'The Coordinator searches N1, N3 and N5 in parallel, merges results and fetches legal text by ID.'),
+    description: tr('Backend kiểm tra tài khoản trong DB ứng dụng. Coordinator đọc song song N1, N3 và N5, gộp kết quả rồi tra kho luật theo ID.', 'The backend checks the account in the application database. The Coordinator searches N1, N3 and N5 in parallel, merges results and fetches legal text by ID.'),
   },
   frontend: {
     label: tr('Tải giao diện', 'Load interface'),
@@ -54,7 +54,7 @@ const machines: Unit[] = [
   node('router', 500, 120, {id: 'api-lb', label: 'ALB API', tone: 'teal',
     detail: tr('Đầu vào HTTPS công khai. Application Load Balancer (ALB) chọn một trong hai Backend còn phục vụ.', 'Public HTTPS endpoint. The Application Load Balancer (ALB) picks an available backend.')}),
   ...servers.map(i => node('be', i === 1 ? 305 : 695, 180, {id: 'be' + i, label: 'Backend ' + i})),
-  node('appdb', 904, 180, {detail: tr('Amazon RDS for PostgreSQL lưu tài khoản, phiên đăng nhập và lịch sử trò chuyện. Hai Backend dùng chung kho này.', 'Amazon RDS for PostgreSQL holds accounts, sessions and chats. Both backends share this database.')}),
+  node('appdb', 904, 180, {detail: tr('Hai Backend dùng chung PostgreSQL. Sau khi kiểm tra JWT, Backend đọc vai trò và trạng thái tài khoản trong bảng users trước khi cho phép tra cứu.', 'Both backends share PostgreSQL. After verifying the JWT, the backend checks the current role and account status in the users table before allowing the search.')}),
   node('llm', 96, 180),
   node('router', 500, 240, {id: 'internal-lb', label: tr('ALB nội bộ', 'Internal ALB'), tone: 'teal',
     detail: tr('Bộ cân bằng tải trong mạng riêng chọn một Coordinator cho mỗi yêu cầu của Backend.', 'A private load balancer selects a Coordinator for each backend request.')}),
@@ -77,12 +77,12 @@ export type Phase = {at: number; kind: 'request' | 'response' | 'write'}
 export function scalePhases(scenario: Scenario): Phase[] {
   if (scenario === 'backup') return [{at: 0, kind: 'write'}]
   if (scenario === 'frontend') return [{at: 0, kind: 'response'}]
-  // The embedding RPC completes before the reads. Merge their replies before fetching text.
+  // Check the account first. Wait for the embedding and all reads before fetching the text.
   const send = (at: number): Phase => ({at, kind: 'request'})
   const reply = (at: number): Phase => ({at, kind: 'response'})
   return [
-    send(0), send(1), send(2), send(3), send(4), send(5), reply(5), reply(4),
-    send(6), reply(6), send(7), reply(7), reply(3), reply(2), reply(1), reply(0),
+    send(0), send(1), send(2), reply(2), send(3), send(4), send(5), send(6), reply(6), reply(5),
+    send(7), reply(7), send(8), reply(8), reply(4), reply(3), reply(1), reply(0),
   ]
 }
 
@@ -130,16 +130,15 @@ export function scaleScene(scenario: Scenario, mode: ViewMode, narrow: boolean):
   for (const i of servers) {
     const active = query && i === server
     link('api-lb', 'be' + i, 1, active)
-    link('be' + i, 'internal-lb', 2, active)
-    link('internal-lb', 'coord' + i, 3, active)
+    link('be' + i, 'internal-lb', 3, active)
+    link('internal-lb', 'coord' + i, 4, active)
   }
-  // One parallel read per example cluster, then a single lookup by ID.
   link('be' + server, 'llm', 0, false)
-  link('be' + server, 'appdb', 0, false)
-  link(coordinator, 'grpc-lb', 4, query)
-  for (const i of encoders) link('grpc-lb', 'embed' + i, 5, query && encoder === 'embed' + i)
-  for (const i of stores) link(coordinator, 'n' + i, 6, query && reads.includes('n' + i))
-  link(coordinator, 'laws', 7, query)
+  link('be' + server, 'appdb', 2, query)
+  link(coordinator, 'grpc-lb', 5, query)
+  for (const i of encoders) link('grpc-lb', 'embed' + i, 6, query && encoder === 'embed' + i)
+  for (const i of stores) link(coordinator, 'n' + i, 7, query && reads.includes('n' + i))
+  link(coordinator, 'laws', 8, query)
   if (backup) {
     // Show the inputs for one cluster. These arrows indicate data flow, not RPCs.
     for (const source of ['laws', 'n5', 'n6']) link(source, 'vault', 0, true)

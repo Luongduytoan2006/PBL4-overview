@@ -32,6 +32,9 @@ function layerTurns(edge: Link, narrow: boolean): [number, number][] {
   if (edge.from === 'internal-lb') return narrow ? [[tx, y]] : [[x, -3], [tx, -3]]
   if (edge.to === 'appdb' || edge.to === 'llm') {
     if (x * tx > 0) return narrow ? [[tx, y]] : []
+    if (edge.to === 'appdb') return narrow
+      ? [[3, y], [3, -13], [tx, -13]]
+      : [[-9, y], [-9, -12.5], [tx, -12.5]]
     const lane = narrow ? -13 : -5
     return [[x, lane], [tx, lane]]
   }
@@ -94,7 +97,7 @@ function desktopTurns(edge: Link): [number, number][] {
   const [x, y] = hosts[edge.from], [tx, ty] = hosts[edge.to]
   if (edge.to === 'vault' && edge.from === 'n5') return [[x, ty]]
   if (edge.to === 'vault' && edge.from === 'n6') return [[x, 39], [tx, 39]]
-  if (edge.to === 'internal-lb') return [[x, ty]]
+  if (edge.to === 'internal-lb' || edge.to === 'appdb') return [[x, ty]]
   if (edge.from === 'internal-lb') return [[x, 7], [tx, 7]]
   if (edge.to === 'grpc-lb') return x < tx
     ? [[x - 8, y], [x - 8, 23], [tx, 23]]
@@ -113,6 +116,7 @@ function stackedTurns(edge: Link): [number, number][] {
   if (edge.to === 'vault' && edge.from === 'n5') return [[15, y], [15, -18], [tx, -18]]
   if (edge.to === 'vault' && edge.from === 'n6') return [[x, 50], [-15, 50], [-15, -28], [tx, -28]]
   if (edge.from === 'api-lb') return [[-14, y], [-14, ty]]
+  if (edge.to === 'appdb') return [[-7, y], [-7, ty]]
   if (edge.to === 'internal-lb') return [[-5, y], [-5, ty]]
   if (edge.from === 'internal-lb') return [[x, y + 5], [-2.5, y + 5], [-2.5, ty]]
   if (edge.to === 'laws') return [[x, y - 5], [tx, y - 5]]

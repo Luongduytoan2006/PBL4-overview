@@ -36,13 +36,18 @@ function route({from, to}: Link) {
     {x, y: row + (row > y ? -24 : to === 'embed1' ? 72 : 52)},
   ]
   const start = {x: x + 24, y}
+  if (to === 'appdb') {
+    const branch = y + Math.sign(row - y) * 14
+    return [{x: start.x, y: branch}, {x: end, y: branch}, {x: end, y: row + (y < row ? -24 : 72)}]
+  }
   if (to === 'laws') return [start, {x: end, y}, {x: end, y: row + (y < row ? -24 : 72)}]
   const finish = {x: end - 24, y: row}
   if (y === row) return [start, finish]
   return [start, {x: end - 52, y}, {x: end - 52, y: row}, finish]
 }
 
-export function ScaleHosts({ scene, selected, onSelect, paused, replay, phase, packetMs }: ScaleProps) {
+export function ScaleHosts({ scene, selected, onSelect, ...playback }: ScaleProps) {
+  const { phase } = playback
   const units = new Map(scene.nodes.map(node => [node.id, node]))
   const calls = scene.edges.filter(e => e.kind === 'request').sort((a, b) => a.at - b.at)
   const order = new Map<string, number>()
@@ -79,7 +84,7 @@ export function ScaleHosts({ scene, selected, onSelect, paused, replay, phase, p
         <strong><img src="/aws/vpc.svg" alt=""/>{tr('VPC · 3 subnet riêng cho EC2', 'VPC · 3 private EC2 subnets')}</strong>
       </div>
       <div className="deployment-zone deployment-shared tone-purple"><strong>{tr('Dịch vụ chung', 'Shared services')}</strong></div>
-      <ScaleLines phase={phase} packetMs={packetMs} edges={calls} route={route} paused={paused} replay={replay} viewBox="0 0 1200 660"/>
+      <ScaleLines {...playback} edges={calls} route={route} viewBox="0 0 1200 660"/>
       {['cdn', 'client', 'llm', 'api-lb', 'appdb', 'internal-lb', 'laws', 'grpc-lb', 'vault'].map(tile)}
       {machinesByHost.map((ids, i) => {
         const down = ids.every(id => units.get(id)?.status === 'down')

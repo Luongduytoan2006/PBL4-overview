@@ -12,7 +12,7 @@ function route(scenario) {
 test('Cloudflare chỉ phân phối Frontend. Một câu hỏi dùng một Embedding và đọc ba nút', () => {
   assert.deepEqual(route('frontend'), [['cdn', 'client']])
   assert.deepEqual(route('query'), [
-    ['client', 'api-lb'], ['api-lb', 'be1'], ['be1', 'internal-lb'], ['internal-lb', 'coord1'],
+    ['client', 'api-lb'], ['api-lb', 'be1'], ['be1', 'appdb'], ['be1', 'internal-lb'], ['internal-lb', 'coord1'],
     ['coord1', 'grpc-lb'], ['grpc-lb', 'embed1'], ['coord1', 'n1'], ['coord1', 'n3'], ['coord1', 'n5'], ['coord1', 'laws'],
   ])
   assert.deepEqual(route('cache'), route('query').map(pair => pair.map(id => id === 'be1' || id === 'coord1' ? id.replace('1', '2') : id === 'n1' ? 'n2' : id)))
@@ -23,11 +23,15 @@ test('Đọc đồng thời ba cụm từ ba máy lưu trữ, nhận đủ phả
   for (const scenario of ['query', 'cache', 'replica', 'host', 'embedding']) {
     const scene = scaleScene(scenario, '2d', false)
     const steps = scalePhases(scenario).map(p => playPhase(scene, p, 1000).edges.filter(e => e.motion !== false))
-    const reads = steps[8]
+    const backend = steps[1][0].to
+    assert.deepEqual(steps.slice(2, 5).map(s => s.map(e => [e.from, e.to])), [
+      [[backend, 'appdb']], [['appdb', backend]], [[backend, 'internal-lb']],
+    ])
+    const reads = steps[10]
     assert.equal(new Set(reads.map(e => e.to)).size, 3)
     assert.deepEqual(reads.map(e => scene.nodes.find(n => n.id === e.to).badge), ['C0', 'C2', 'C10'])
-    assert.equal(steps[10][0].to, 'laws')
-    for (const [a,b] of [[0,15],[1,14],[2,13],[3,12],[4,7],[5,6],[8,9],[10,11]]) {
+    assert.equal(steps[12][0].to, 'laws')
+    for (const [a,b] of [[0,17],[1,16],[2,3],[4,15],[5,14],[6,9],[7,8],[10,11],[12,13]]) {
       assert.deepEqual(steps[b].map(e => [e.from, e.to, e.kind]), steps[a].map(e => [e.to, e.from, 'response']))
     }
   }
@@ -39,9 +43,9 @@ test('Hai chiều luôn có đường riêng, chỉ gói của lượt hiện t�
     for (const model of [scene, deploymentDepth(scene, false)]) {
       for (const phase of scalePhases(scenario)) {
         const {edges} = playPhase(model, phase, 1000)
-        assert.equal(edges.length, 20)
+        assert.equal(edges.length, 22)
         const moving = edges.filter(e => e.motion)
-        assert.equal(moving.length, phase.at === 6 ? 3 : 1)
+        assert.equal(moving.length, phase.at === 7 ? 3 : 1)
         assert.ok(moving.every(e => e.kind === phase.kind))
         for (const request of edges.filter(e => e.kind === 'request')) {
           const reply = edges.find(e => e.from === request.to && e.to === request.from)
@@ -113,7 +117,7 @@ test('Hai sơ đồ 3D có đủ lượt gọi, đường vuông góc không c�
   }
   function checkRoutes(scene, key) {
     const {sites, paths} = floorPlan(scene)
-    assert.equal(paths.length, key === 'frontend' ? 1 : key === 'backup' ? 3 : 10)
+    assert.equal(paths.length, key === 'frontend' ? 1 : key === 'backup' ? 3 : 11)
     const used = new Map()
     for (const [i, path] of paths.entries()) {
       const {from, to} = scene.edges[i]

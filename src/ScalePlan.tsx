@@ -63,6 +63,10 @@ function wire(from: Unit, to: Unit, width: number, height: number) {
     return [down, {x, y: top}, {x: rail, y: top}, {x: rail, y: bottom}, {x: to.x, y: bottom}, end]
   }
   const side = Math.sign(to.x - x)
+  if (to.id === 'appdb' && from.id === 'be1') {
+    // Pass above Backend 2, which shares this row with Backend 1 and the DB.
+    return [{x: x + 23, y}, {x: x + 48, y}, {x: x + 48, y: y - 35}, {x: to.x, y: y - 35}, end]
+  }
   if (y === to.y) return [{x: x + side * 23, y}, {x: to.x - side * 23, y}]
   if (from.id.endsWith('-lb')) {
     if (!side) return [{x, y: y + 16}, end]
@@ -74,7 +78,7 @@ function wire(from: Unit, to: Unit, width: number, height: number) {
   return [down, {x, y: entry}, {x: to.x - side * 53, y: entry}]
 }
 
-export function ScalePlan({ scene, selected, onSelect, paused, replay, phase, packetMs }: ScaleProps) {
+export function ScalePlan({ scene, selected, onSelect, ...playback }: ScaleProps) {
   const floor = useRef<HTMLDivElement>(null)
   const [{ width, height }, resize] = useState({ width: 1000, height: 600 })
   const units = new Map(scene.nodes.map(n => [n.id, position(n, width, height)]))
@@ -88,7 +92,7 @@ export function ScalePlan({ scene, selected, onSelect, paused, replay, phase, pa
   function connection(edge: Link) {
     const to = units.get(edge.to)!
     // The outside stubs indicate dependencies shared by the entire application tier.
-    const from = units.get(to.id === 'llm' ? 'be1' : to.id === 'appdb' ? 'be2' : edge.from)!
+    const from = units.get(to.id === 'llm' ? 'be1' : to.id === 'appdb' && edge.kind === 'idle' ? 'be2' : edge.from)!
     return wire(from, to, width, height)
   }
   return <div className="scale-scroll" role="region" aria-label={tr('Sơ đồ từ trên xuống', 'Top-down view')} tabIndex={0}>
@@ -97,7 +101,7 @@ export function ScalePlan({ scene, selected, onSelect, paused, replay, phase, pa
         <div><span>0{i+1}</span><strong>{label}</strong><small>{detail}</small></div>
       </div>)}
       <div className="scale-floor" ref={floor}>
-        <ScaleLines phase={phase} packetMs={packetMs} edges={scene.edges} route={connection} paused={paused} replay={replay}/>
+        <ScaleLines {...playback} edges={scene.edges} route={connection}/>
         {!used.has('vault') && (used.has('n5') || used.has('n6')) && <span className="scale-read">{tr('Đọc 3 cụm ↓', 'Read 3 clusters ↓')}</span>}
         {[...units.values()].map(unit => {
           const Icon = glyph(unit)

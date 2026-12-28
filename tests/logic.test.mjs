@@ -75,16 +75,16 @@ test('Mở lại đúng khu vực và bước thử từ URL, dùng toàn cảnh
       }
     }
   }
-  for (const hash of ['', '#/unknown/-1', '#/constructor', '#/%3Cscript%3E', mapHref(11), mapHref(-1)]) {
+  for (const hash of ['', '#/unknown/-1', '#/constructor', '#/%3Cscript%3E', mapHref(hops.length + 1), mapHref(-1)]) {
     assert.deepEqual(parseRoute(hash, catalog), { section: 'toan-canh', id: 'overview', step: 0 })
   }
   assert.deepEqual(parseRoute('#/tinh-huong/offline/NaN?chang=3', catalog), { section: 'tinh-huong', id: 'offline', step: 0 })
   assert.equal(parseRoute('#/tinh-huong/offline/999', catalog).step, 3)
 })
 
-test('Theo một câu hỏi qua đủ 10 chặng và phóng to đúng luồng đọc', () => {
+test('Theo một câu hỏi qua đủ 12 chặng và phóng to đúng luồng đọc', () => {
   const map = overview.steps[0].scene
-  const expected = ['fe>be','be>coord','coord>embed','embed>coord','coord>n1,coord>n2',
+  const expected = ['fe>be','be>appdb','appdb>be','be>coord','coord>embed','embed>coord','coord>n1,coord>n2',
     'n1>coord,n2>coord','coord>laws','laws>coord','coord>be','be>fe']
   assert.equal(hops.length, expected.length)
   assert.equal(phases(map).length, hops.length)
@@ -100,6 +100,7 @@ test('Theo một câu hỏi qua đủ 10 chặng và phóng to đúng luồng đ
       })
     }
   }
+  assert.deepEqual(appRead.scene.edges.map(e => e.from + '>' + e.to), [...expected.slice(0, 4), ...expected.slice(-2)])
   for (const entry of [appRead, storageRead]) {
     checkScene(entry.scene)
     assert.match(entry.source, /^(frontend|backend|coordinator|embedding-service|storage-node|scripts|docs)\/[\w./-]+$/)

@@ -23,8 +23,22 @@ export const hops: Hop[] = [
     area: 1,
   },
   {
-    title: tr('Ai được phép tra cứu?', 'Who can search?'),
-    body: tr('Backend xác nhận Mai đã đăng nhập rồi kiểm tra độ dài câu hỏi. Câu của Mai nằm trong giới hạn từ 2 đến 1.000 ký tự, nên backend chuyển yêu cầu cho Coordinator.', 'The backend checks Mai’s sign-in and the length of her question. It falls within the allowed range of 2 to 1,000 characters, so the backend forwards it to the Coordinator.'),
+    title: tr('Backend kiểm tra tài khoản nào?', 'Which account does the backend check?'),
+    body: tr('Backend xác minh chữ ký và thời hạn của JWT. Nếu hợp lệ, Backend dùng ID của Mai trong JWT để hỏi DB ứng dụng về vai trò và trạng thái tài khoản.', 'The backend checks the JWT signature and expiration. If valid, it uses Mai’s ID from the token to request her current role and account status from the application database.'),
+    note: tr('Backend chỉ gửi ID tài khoản đến bảng users. Câu hỏi của Mai chưa được chuyển tới Coordinator.', 'The backend queries the users table by account ID. It has not sent the search to the Coordinator yet.'),
+    source: 'backend/src/shared/database.ts',
+    area: 1,
+  },
+  {
+    title: tr('Tài khoản của Mai còn hiệu lực không?', 'Is Mai’s account still active?'),
+    body: tr('DB ứng dụng trả về vai trò và trạng thái hiện tại. Backend xác nhận tài khoản của Mai đang hoạt động và vai trò trùng với thông tin trong JWT.', 'The application database returns the current role and status. The backend confirms that Mai’s account is active and the role matches her JWT.'),
+    note: tr('Nếu tài khoản bị khóa hoặc vai trò đã thay đổi, Backend trả HTTP 401. Nếu không kiểm tra được tài khoản do lỗi DB, Backend trả HTTP 503.', 'A disabled account or a changed role results in HTTP 401. If a database error prevents the check, the backend returns HTTP 503.'),
+    source: 'backend/src/shared/auth.ts',
+    area: 1,
+  },
+  {
+    title: tr('Chuyển câu hỏi cho Coordinator', 'Forward the question to the Coordinator'),
+    body: tr('Sau khi xác thực tài khoản, Backend kiểm tra độ dài câu hỏi. Câu của Mai có từ 2 đến 1.000 ký tự nên Backend chuyển yêu cầu cho Coordinator.', 'After verifying the account, the backend checks that the question is 2 to 1,000 characters long and forwards it to the Coordinator.'),
     note: tr('Ứng dụng của Mai chỉ cần biết địa chỉ backend. Coordinator lo việc chọn máy nào để tìm luật.', 'Mai’s app only needs the backend address. The Coordinator selects the machines that search the legal collection.'),
     source: 'backend/src/modules/laws/law.router.ts',
     area: 1,
@@ -90,7 +104,7 @@ export const hops: Hop[] = [
 export const appRead: Step = {
   name: tr('Tra cứu & chat', 'Search & chat'), title: tr('Tra cứu trả thẳng các nguồn', 'Search returns the sources directly'),
   example: question,
-  body: tr('Trình duyệt gửi câu hỏi của Mai đến backend. Sau khi kiểm tra quyền truy cập, backend gọi Coordinator và chờ kết quả. Danh sách đoạn luật đi ngược đường đó về trình duyệt để Mai mở từng nguồn.', 'The browser sends Mai’s question to the backend. After checking permissions, the backend calls the Coordinator and waits. The list follows the same path back to Mai, who can open each source.'),
+  body: tr('Backend nhận câu hỏi từ trình duyệt và xác minh JWT. Backend đọc vai trò và trạng thái tài khoản từ DB ứng dụng. Nếu tài khoản đang hoạt động và vai trò khớp với JWT, Backend gọi Coordinator rồi trả danh sách đoạn luật về trình duyệt.', 'The backend receives the question from the browser and verifies the JWT. It reads the current role and account status from the application database. If the account is active and the role matches the JWT, the backend calls the Coordinator and returns the passages to the browser.'),
   note: tr('Đây là thao tác Tìm. Chỉ khi Mai chuyển sang chat, backend mới có thể nhờ LLM tổng hợp câu trả lời từ các nguồn.', 'This is the Search action. The backend can ask an LLM to summarize sources when Mai switches to chat.'),
   source: 'backend/src/modules/laws/law.router.ts', evidence: 'Trong code',
   metrics: [metric(tr('Giao tiếp', 'Protocol'), 'HTTP'), metric(tr('Mặc định', 'Default'), tr('8 / 16 cụm', '8 / 16 clusters')), metric(tr('Tối đa', 'Limit'), tr('9 đoạn', '9 passages'))],
@@ -98,9 +112,13 @@ export const appRead: Step = {
     nodes: [
       node('fe', 15, 50, { label: tr('Trình duyệt', 'Browser'), detail: tr('Trang React gửi câu hỏi đến Backend rồi hiển thị các đoạn luật và cảnh báo nếu thiếu tuyến.', 'The React page sends the question to the backend and displays passages with a warning if routes are missing.') }),
       node('be', 50, 50, { detail: tr('Express xác thực người dùng, kiểm tra câu hỏi và chuyển yêu cầu đến Coordinator. Backend giữ nguyên thứ tự kết quả.', 'Express authenticates the user, validates the question and forwards it to the Coordinator. The backend preserves the result order.') }),
-      node('coord', 85, 50, { detail: tr('Coordinator nhận câu hỏi, tìm các đoạn gần về nghĩa và trả cho backend nội dung kèm thông tin về các tuyến đã tìm.', 'The Coordinator finds semantically similar passages and returns their text and route coverage to the backend.') }),
+      node('appdb', 85, 84, { detail: tr('Bảng users lưu vai trò và trạng thái hiện tại của tài khoản. Backend đọc hai trường này theo ID của Mai.', 'The users table stores each account’s role and status. The backend reads both fields using Mai’s ID.') }),
+      node('coord', 85, 16, { detail: tr('Coordinator nhận câu hỏi, tìm các đoạn gần về nghĩa và trả cho backend nội dung kèm thông tin về các tuyến đã tìm.', 'The Coordinator finds semantically similar passages and returns their text and route coverage to the backend.') }),
     ],
-    edges: [edge('fe', 'be', 0), edge('be', 'coord', 1), edge('coord', 'be', 2, 'response'), edge('be', 'fe', 3, 'response')],
+    edges: [
+      edge('fe', 'be', 0), edge('be', 'appdb', 1), edge('appdb', 'be', 2, 'response'),
+      edge('be', 'coord', 3), edge('coord', 'be', 4, 'response'), edge('be', 'fe', 5, 'response'),
+    ],
     zones: [{ label: tr('Tra cứu luật', 'Legal search'), ids: ['fe', 'be'], tone: 'blue' }],
   },
 }

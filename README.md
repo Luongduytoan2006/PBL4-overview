@@ -11,7 +11,7 @@ Khi một máy lưu trữ ngừng hoạt động, hệ thống còn tìm đượ
 | Trang | Có thể thử |
 |---|---|
 | [Giới thiệu](https://pbl4.luongduytoan.io.vn/?lang=vi) | Chọn một thành phần trên sơ đồ, phát từng chặng, so sánh kết quả khi dừng các node. |
-| [Toàn cảnh](https://pbl4.luongduytoan.io.vn/?lang=vi#/toan-canh/overview/1) | Theo câu hỏi của Mai qua 10 chặng trên bản đồ 2D hoặc 3D. |
+| [Toàn cảnh](https://pbl4.luongduytoan.io.vn/?lang=vi#/toan-canh/overview/1) | Theo câu hỏi của Mai qua 12 chặng trên bản đồ 2D hoặc 3D. |
 | [Tình huống](https://pbl4.luongduytoan.io.vn/?lang=vi#/tinh-huong/offline/1) | Thử 8 tình huống về định tuyến, gián đoạn, phục hồi, cache và hàng đợi GPU. |
 | [Mở rộng](https://pbl4.luongduytoan.io.vn/?scale=1&lang=vi) | Xem mô hình AWS theo tầng hoặc theo máy, sau đó mở [5 hướng phát triển](https://pbl4.luongduytoan.io.vn/?scale=1&view=roadmap&lang=vi). |
 

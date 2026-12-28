@@ -23,8 +23,12 @@ const routes: [Id, Id][] = [
 const stages = [
   { ids: ['fe', 'be'], paths: [0], title: en ? 'A search in Vietnamese' : 'Từ câu hỏi của Mai',
     text: en ? '“What papers do I need to register a household business?”' : '“Đăng ký hộ kinh doanh cần giấy tờ gì?”' },
-  { ids: ['be', 'coord'], paths: [1], title: en ? 'Check access' : 'Kiểm tra quyền',
-    text: en ? 'The backend verifies the session and forwards the question.' : 'Backend xác thực phiên rồi chuyển câu hỏi cho Coordinator.' },
+  { ids: ['be', 'appdb'], paths: [7], title: en ? 'Check the account' : 'Kiểm tra tài khoản',
+    text: en ? 'The backend verifies the JWT and queries the app database using Mai’s ID.' : 'Backend xác minh JWT rồi dùng ID của Mai để hỏi DB ứng dụng.' },
+  { ids: ['appdb', 'be'], paths: [7], reverse: true, title: en ? 'Confirm access' : 'Xác nhận quyền tra cứu',
+    text: en ? 'The app database returns Mai’s account status and role.' : 'DB ứng dụng trả về trạng thái tài khoản và vai trò của Mai.' },
+  { ids: ['be', 'coord'], paths: [1], title: en ? 'Forward the question' : 'Chuyển câu hỏi',
+    text: en ? 'The account is active and the role matches the JWT, so the backend calls the Coordinator.' : 'Tài khoản hoạt động và vai trò khớp với JWT nên Backend gọi Coordinator.' },
   { ids: ['embed'], paths: [2], title: en ? 'Encode the question' : 'Mã hóa câu hỏi',
     text: en ? 'BGE-M3 encodes meaning as a vector of 1,024 numbers.' : 'BGE-M3 biểu diễn nghĩa của câu hỏi bằng một vector gồm 1.024 số.' },
   { ids: ['n1', 'n2'], paths: [3, 4], title: en ? 'Search in parallel' : 'Tìm song song',
@@ -38,7 +42,7 @@ const stages = [
 const descriptions: Record<Id, string> = {
   fe: en ? 'React renders the search form and the verified passages.' : 'React hiển thị ô tra cứu và các đoạn luật đã đối chiếu.',
   be: en ? 'Express authenticates the user and checks the request.' : 'Express xác thực người dùng và kiểm tra yêu cầu tra cứu.',
-  appdb: en ? 'PostgreSQL stores accounts, sessions and conversations.' : 'PostgreSQL lưu tài khoản, phiên đăng nhập và hội thoại.',
+  appdb: en ? 'PostgreSQL returns the current account status and role to the backend.' : 'PostgreSQL trả về trạng thái và vai trò hiện tại của tài khoản cho Backend.',
   coord: en ? 'ASP.NET Core selects 8 of 16 clusters and merges their results.' : 'ASP.NET Core chọn 8 trong 16 cụm, gộp kết quả và loại mã trùng.',
   embed: en ? 'The gRPC service checks the cache before running BGE-M3 on the GPU.' : 'Dịch vụ gRPC tra bộ nhớ đệm trước khi chạy BGE-M3 trên GPU.',
   n1: en ? 'In this example Node 1 searches the HNSW index of cluster 15.' : 'Trong ví dụ này, nút 1 tìm trên chỉ mục HNSW của cụm 15.',

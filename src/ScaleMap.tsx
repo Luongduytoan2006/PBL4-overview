@@ -1,5 +1,5 @@
 import { tr } from './language.ts'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Box, ChevronLeft, ChevronRight, Crosshair, Layers, Minus, Pause, Play, Plus, RotateCcw } from 'lucide-react'
 import { ScaleOverview } from './ScaleOverview.tsx'
 import { Header } from './Navigation.tsx'
@@ -31,6 +31,8 @@ function phaseText(step: number, scenario: Scenario) {
   return [
     tr('Gửi câu hỏi', 'Send question'),
     tr('Chọn Backend', 'Select backend'),
+    tr('JWT hợp lệ, tra tài khoản theo ID', 'JWT verified, look up the account by ID'),
+    tr('Trả vai trò và trạng thái tài khoản', 'Return account role and status'),
     tr('Yêu cầu tra cứu', 'Request search'),
     tr('Chọn Coordinator', 'Select Coordinator'),
     tr('Yêu cầu tạo vector', 'Request embedding'),
@@ -43,8 +45,8 @@ function phaseText(step: number, scenario: Scenario) {
     tr('Trả các đoạn luật', 'Return legal passages'),
     tr('Trả kết quả tra cứu', 'Return search results'),
     tr('Chuyển kết quả về Backend', 'Forward results to backend'),
-    tr('Gửi câu trả lời', 'Send answer'),
-    tr('Hiển thị câu trả lời', 'Display answer'),
+    tr('Gửi kết quả tra cứu', 'Send search results'),
+    tr('Hiển thị các đoạn luật', 'Display the legal passages'),
   ][step]
 }
 
@@ -60,6 +62,7 @@ function CloudModel() {
   }
   const [hosts, setHosts] = useState(() => new URLSearchParams(location.search).get('layout') !== 'layers')
   const layout = hosts ? 'hosts' : 'layers'
+  const FlatMap = hosts ? ScaleHosts : ScalePlan
   function changeLayout(useHosts: boolean) {
     updateLink('layout', useHosts ? 'hosts' : 'layers')
     setHosts(useHosts)
@@ -75,16 +78,18 @@ function CloudModel() {
   const phases = useMemo(() => scalePhases(scenario), [scenario])
   const phase = phases[step]
   const packetMs = 1600 / speed
+  const next = useCallback(() => setStep(i => (i + 1) % phases.length), [phases.length])
+  const onArrive = phases.length > 1 ? next : undefined
   function advance(delta: number) {
     select(undefined)
     pause(true)
     setStep(i => (i + delta + phases.length) % phases.length)
   }
   useEffect(() => {
-    if (paused || phases.length === 1) return
-    const timer = window.setTimeout(() => setStep(i => (i + 1) % phases.length), packetMs)
+    if (mode !== '3d' || paused || !onArrive) return
+    const timer = window.setTimeout(onArrive, packetMs)
     return () => window.clearTimeout(timer)
-  }, [step, packetMs, paused, phases, replay])
+  }, [mode, phase, packetMs, paused, onArrive, replay])
   const model = useRef<HTMLElement>(null)
   useEffect(() => {
     const params = new URLSearchParams(location.search)
@@ -164,8 +169,8 @@ function CloudModel() {
         </div>
         {mode === '3d' && <Diagram ref={camera} mode={mode} scene={frame} sceneId="scale" paused={paused} replay={replay}
           focusId={selected} onSelect={choose} onFallback={() => changeMode('2d')}/>}
-        {mode === '2d' && hosts && <ScaleHosts phase={phase} packetMs={packetMs} scene={scene} selected={selected} onSelect={choose} paused={paused} replay={replay}/>}
-        {mode === '2d' && !hosts && <ScalePlan phase={phase} packetMs={packetMs} scene={scene} selected={selected} onSelect={choose} paused={paused} replay={replay}/>}
+        {mode === '2d' && <FlatMap phase={phase} packetMs={packetMs} onArrive={onArrive} scene={scene}
+          selected={selected} onSelect={choose} paused={paused} replay={replay}/>}
         <div className="scale-description" aria-live="polite" data-testid="scale-detail">
           <div className="legend">
             {query && <span><i style={{background: 'var(--wire-request)'}}/>{tr('Yêu cầu', 'Request')}</span>}

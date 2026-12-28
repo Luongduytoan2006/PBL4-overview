@@ -12,7 +12,7 @@ const { cases } = await import('../src/scale.ts')
 test('English covers the walkthrough, scenarios, metrics and AWS descriptions', () => {
   assert.equal(overview.title, 'System overview')
   assert.equal(experiments.length, 8)
-  assert.equal(hops.length, 10)
+  assert.equal(hops.length, 12)
   assert.equal(cases.query.label, 'New question')
   const guides = experiments.flatMap(lab => lab.steps.map((step, i) => describeCase(lab, i, step)))
   const text = JSON.stringify([overview, experiments, hops, cases, guides], (key, value) =>

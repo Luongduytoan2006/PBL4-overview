@@ -16,8 +16,15 @@ const names: Record<Signal, string> = {
   error: tr('Lỗi', 'Error'), heartbeat: 'Heartbeat', idle: tr('Không dùng', 'Idle'),
 }
 
-const milestones = [tr('Toàn tuyến', 'Full path'), tr('Gửi câu hỏi', 'Ask'), tr('Tạo vector', 'Embedding'), tr('Tìm ID', 'Find IDs'), tr('Đọc luật', 'Read text'), tr('Trả kết quả', 'Return results')]
-  .map(name => ({ name }))
+const milestones = [
+  { name: tr('Toàn tuyến', 'Full path'), firstHop: -1 },
+  { name: tr('Gửi câu hỏi', 'Ask'), firstHop: 0 },
+  { name: tr('Xác thực', 'Verify account'), firstHop: 1 },
+  { name: tr('Tạo vector', 'Embedding'), firstHop: 4 },
+  { name: tr('Tìm ID', 'Find IDs'), firstHop: 6 },
+  { name: tr('Đọc luật', 'Read text'), firstHop: 8 },
+  { name: tr('Trả kết quả', 'Return results'), firstHop: 10 },
+]
 
 function Stat({ metric }: {metric: Metric}) {
   const label = metric.label.toLowerCase()
@@ -62,7 +69,7 @@ export function Stage(props: Props) {
   const { trace, setHop } = props
   const hop = trace?.index ?? -1
   const steps = guide ? [milestones[0], ...guide.stages.map(([name]) => ({ name }))] : map ? milestones : scenario.steps
-  const active = guide ? hop + 1 : map ? Math.ceil((hop + 1) / 2) : current
+  const active = guide ? hop + 1 : map ? milestones.filter(m => m.firstHop <= hop).length - 1 : current
   const row = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const list = row.current
@@ -149,7 +156,7 @@ export function Stage(props: Props) {
           <button key={i} className={!custom && i < active ? 'past' : ''} data-step={guide ? undefined : i + 1} data-stage={guide ? i : undefined}
             aria-current={!custom && i === active ? 'step' : undefined} title={s.name}
             aria-label={guide ? (i ? tr('Chặng ', 'Stage ') + i + ' · ' : '') + s.name : map ? s.name : tr('Bước ', 'Step ') + (i + 1) + ' · ' + s.name}
-            onClick={() => guide ? setHop(i - 1) : map ? setHop(i ? 2 * (i - 1) : -1) : props.goto(i)}>
+            onClick={() => guide ? setHop(i - 1) : map ? setHop(milestones[i].firstHop) : props.goto(i)}>
             <span>{(map || guide) && !i ? <Route size={15}/> : !custom && i < active ? <Check size={14}/> : map || guide ? i : i + 1}</span><strong>{s.name}</strong>
           </button>)}
       </div>

@@ -6,31 +6,32 @@ export const readPairs = [[1, 2, 3], [2, 3, 1], [3, 1, 2]]
 
 function exampleRead([first, second, idle]: number[]) {
   return [
-    edge('coord', 'n' + first, 4), edge('coord', 'n' + second, 4), edge('coord', 'n' + idle, 4, 'idle'),
-    edge('n' + first, 'coord', 5, 'response'), edge('n' + second, 'coord', 5, 'response'),
+    edge('coord', 'n' + first, 6), edge('coord', 'n' + second, 6), edge('coord', 'n' + idle, 6, 'idle'),
+    edge('n' + first, 'coord', 7, 'response'), edge('n' + second, 'coord', 7, 'response'),
   ]
 }
 
 function overviewStep(pair: number[]): Step {
   return {
     name: tr('Toàn hệ thống', 'Entire system'), title: tr('Một lượt tra cứu đi qua đâu?', 'Where does a query go?'),
-    body: tr('Mai tìm hồ sơ đăng ký hộ kinh doanh. JWT của Mai còn hiệu lực nên Backend chuyển câu hỏi đến Coordinator mà không cần đọc DB ứng dụng. Coordinator dùng vector từ Embedding để chọn cụm. Hai node trả mã đoạn luật và điểm tương đồng. Coordinator lấy nội dung từ kho luật rồi gửi kết quả về.', 'Mai searches for business registration paperwork. Her JWT is valid, so the backend forwards the question without querying the application database. The Coordinator uses the embedding to choose clusters. Two nodes return passage IDs and similarity scores. The Coordinator fetches the legal text and returns the results.'),
+    body: tr('Mai tìm hồ sơ đăng ký hộ kinh doanh. Backend kiểm tra JWT rồi đọc trạng thái và vai trò của Mai từ DB ứng dụng. Khi tài khoản hợp lệ, Backend chuyển câu hỏi cho Coordinator. Coordinator dùng vector để chọn cụm, nhận ID và điểm từ hai node rồi lấy văn bản từ kho luật.', 'Mai searches for business registration paperwork. The backend verifies her JWT and reads her account status and role from the application database. Once authorized, it forwards her question to the Coordinator, which uses the query vector to select clusters, receives IDs and scores from two nodes, and retrieves the text from the law database.'),
     note: tr('Đây là ví dụ đọc qua hai node. Thực tế, các cụm được chọn và tải trên từng bản sao quyết định node nào nhận việc. Cả ba có thể cùng tham gia. Ghi mới cần xác nhận từ cả hai bản của mỗi cụm.', 'This example uses two nodes. In practice, the clusters selected and the load on each replica determine which nodes participate. All three can serve a query. A new write requires confirmation from both copies of its cluster.'),
     source: 'docs/SYSTEM.md', evidence: 'Trong code',
     metrics: [metric(tr('Số node', 'Nodes'), '3'), metric(tr('Số cụm', 'Clusters'), '16'), metric(tr('Bản mỗi vector', 'Copies per vector'), '2')],
     scene: {
       nodes: [
         node('fe', 8, 50), node('be', 29, 50),
-        node('appdb', 17, 10, { detail: tr('PostgreSQL lưu tài khoản, phiên đăng nhập và hội thoại. Backend truy cập DB này khi đăng nhập, làm mới phiên hoặc xử lý chat. Khi Mai tra cứu, Backend tự kiểm tra mã truy cập (JWT).', 'PostgreSQL stores accounts, sessions and conversations. The backend accesses this database for sign-in, session renewal and chat. For a search, the backend validates Mai’s access token (JWT) itself.') }),
+        node('appdb', 48, 10, { detail: tr('Backend dùng ID trong JWT để đọc vai trò và trạng thái tài khoản từ bảng users. Tài khoản phải đang hoạt động và vai trò phải khớp với JWT.', 'The backend uses the ID in the JWT to read the account role and status from the users table. The account must be active and its role must match the JWT.') }),
         node('coord', 54, 50), node('embed', 71, 16), node('laws', 67, 84),
         node('n1', 92, 16), node('n2', 92, 50), node('n3', 92, 84),
       ],
       zones: [{ label: 'Storage', ids: ['n1', 'n2', 'n3'], tone: 'blue' }],
       edges: [
-        edge('fe', 'be', 0), edge('be', 'appdb', 1, 'idle'), edge('be', 'coord', 1),
-        edge('coord', 'embed', 2), edge('embed', 'coord', 3, 'response'),
+        edge('fe', 'be', 0), edge('be', 'appdb', 1), edge('appdb', 'be', 2, 'response'), edge('be', 'coord', 3),
+        edge('coord', 'embed', 4), edge('embed', 'coord', 5, 'response'),
         ...exampleRead(pair),
-        edge('coord', 'laws', 6), edge('laws', 'coord', 7, 'response'), edge('coord', 'be', 8, 'response'), edge('be', 'fe', 9, 'response'),
+        edge('coord', 'laws', 8), edge('laws', 'coord', 9, 'response'),
+        edge('coord', 'be', 10, 'response'), edge('be', 'fe', 11, 'response'),
       ],
     },
   }

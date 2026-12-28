@@ -14,13 +14,16 @@ const epsilon = 1e-6
 const close = (actual, expected) => assert(Math.abs(actual - expected) < epsilon, actual + ' ≠ ' + expected)
 const at = (actual, expected) => { close(actual.x, expected.x); close(actual.y, expected.y) }
 
-test('Toàn cảnh nối DB ứng dụng riêng với Backend, ngoài đường tra cứu của cả ba cặp node', () => {
+test('Backend đọc DB ứng dụng trước khi gọi Coordinator cho cả ba cặp node', () => {
   for (const { steps } of overviewExamples) {
     const { nodes, edges } = steps[0].scene
     assert.equal(nodes.find(n => n.id === 'appdb')?.label, 'DB ứng dụng')
     assert(!nodes.some(n => n.id === 'vault'))
     const links = edges.filter(e => e.from === 'appdb' || e.to === 'appdb')
-    assert.deepEqual(links.map(e => [e.from, e.to, e.kind]), [['be', 'appdb', 'idle']])
+    assert.deepEqual(links.map(e => [e.from, e.to, e.kind, e.at]), [
+      ['be', 'appdb', 'request', 1], ['appdb', 'be', 'response', 2],
+    ])
+    assert.equal(edges.find(e => e.from === 'be' && e.to === 'coord').at, 3)
     assert(edges.some(e => e.from === 'coord' && e.to === 'laws' && e.kind === 'request'))
   }
 })

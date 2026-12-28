@@ -10,6 +10,7 @@ export interface ScaleProps {
   replay: number
   phase: Phase
   packetMs: number
+  onArrive?: () => void
 }
 
 interface LinesProps extends Omit<ScaleProps, 'scene' | 'selected' | 'onSelect'> {
@@ -18,19 +19,35 @@ interface LinesProps extends Omit<ScaleProps, 'scene' | 'selected' | 'onSelect'>
   viewBox?: string
 }
 
-export function ScaleLines({ edges, route, paused, replay, phase, packetMs, viewBox }: LinesProps) {
+const travelMs = 1000
+
+export function ScaleLines({ edges, route, paused, replay, phase, packetMs, viewBox, onArrive }: LinesProps) {
   const svg = useRef<SVGSVGElement>(null)
   const lanes = edges.flatMap(edge => scaleLanes({...edge, path: route(edge)}, phase, 5))
   const moving = (edge: Link) => edge.kind !== 'idle' && edge.motion !== false
   lanes.sort((a, b) => Number(moving(a)) - Number(moving(b)))
   useLayoutEffect(() => {
-    const clock = svg.current!
-    clock.setCurrentTime(clock.animationsPaused() ? packetMs / 2000 : 0)
-  }, [replay, phase, packetMs])
+    const packets = Array.from(svg.current!.querySelectorAll('.scale-packet'), element =>
+      element.animate({offsetDistance: ['0%', '100%']}, {
+        duration: travelMs, iterations: onArrive ? 1 : Infinity, fill: 'forwards', easing: 'cubic-bezier(.25,.15,.75,.85)',
+      }))
+    // Parallel packets share a duration. Only one advances the simulation.
+    if (onArrive && packets.length) packets[0].onfinish = onArrive
+    return () => packets.forEach(packet => {
+      packet.onfinish = null
+      packet.cancel()
+    })
+  }, [replay, phase, onArrive])
   useLayoutEffect(() => {
-    if (paused) svg.current!.pauseAnimations()
-    else svg.current!.unpauseAnimations()
-  }, [paused])
+    for (const packet of svg.current!.getAnimations({subtree: true})) {
+      packet.playbackRate = travelMs / packetMs
+      if (paused) {
+        // Show a newly selected step halfway along its route. A live pause holds its position.
+        if (packet.currentTime === 0) packet.currentTime = travelMs / 2
+        packet.pause()
+      } else packet.play()
+    }
+  }, [paused, replay, phase, packetMs, onArrive])
 
   return <svg ref={svg} aria-hidden="true" viewBox={viewBox} preserveAspectRatio="none">
     <defs>
@@ -47,9 +64,12 @@ export function ScaleLines({ edges, route, paused, replay, phase, packetMs, view
         data-flow={active ? edge.kind : undefined} data-from={edge.from} data-to={edge.to}>
         <path d={d} markerEnd={edge.kind === 'idle' ? undefined : 'url(#scale-' + edge.kind + ')'}
           fill="none" stroke={color} strokeWidth={active ? 3 : 1.7} strokeLinejoin="round" vectorEffect="non-scaling-stroke"/>
-        {active && <circle key={d} r="5" stroke="var(--panel)" strokeWidth="1.5" fill={color}>
-          <animateMotion path={d} dur={packetMs + 'ms'} calcMode="linear" repeatCount="indefinite"/>
-        </circle>}
+        {active && <g className="scale-packet" stroke={color} strokeLinecap="round"
+          style={{offsetPath: `path("${d}")`, offsetRotate: '0deg'}}>
+          {/* Round caps keep the packet circular even when the host map stretches. */}
+          <path d="M0 0h0" strokeWidth="24" opacity=".18" vectorEffect="non-scaling-stroke"/>
+          <path d="M0 0h0" strokeWidth="12" vectorEffect="non-scaling-stroke"/>
+        </g>}
       </g>
     })}
   </svg>
