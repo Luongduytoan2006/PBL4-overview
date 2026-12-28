@@ -67,7 +67,7 @@ export const overview: Scenario = {
     },
     {
       name: 'Coordinator', title: tr('Chọn cụm rồi chọn bản đọc', 'Choose clusters, then replicas'),
-      body: tr('Mặc định Coordinator chọn 8 trong 16 cụm gần nhất. Adaptive tính 75% tải và 25% độ trễ. Ví dụ 3 cụm này giả sử các node đang rảnh và chưa đủ mẫu độ trễ nên đọc bản chính. Node 1 tìm #15, Node 2 lần lượt tìm #10 và #4. Coordinator gộp kết quả, bỏ ID trùng rồi lấy văn bản từ PostgreSQL.', 'The Coordinator normally probes the closest eight of sixteen clusters. Adaptive weights load at 75% and latency at 25%. In this three-cluster example, idle nodes lack enough latency samples, so the primary copies serve reads. Node 1 searches #15. Node 2 searches #10 and then #4. The Coordinator merges results, removes duplicate IDs and fetches text from PostgreSQL.'),
+      body: tr('Mặc định Coordinator chọn 8 trong 16 cụm gần nhất. Adaptive tính 75% tải và 25% độ trễ. Sơ đồ minh họa 3 cụm và gộp đường đi theo node. Node 1 đọc #15, Node 2 lần lượt đọc #10 và #4. Mỗi cụm có một lệnh gRPC riêng. Coordinator gộp kết quả, bỏ ID trùng rồi lấy văn bản từ PostgreSQL.', 'The Coordinator normally probes the closest eight of sixteen clusters. Adaptive weights load at 75% and latency at 25%. The diagram groups three clusters by node. Node 1 reads #15. Node 2 reads #10 and then #4. Each cluster uses a separate gRPC call. The Coordinator merges results, removes duplicate IDs and fetches text from PostgreSQL.'),
       note: tr('Nếu Node 2 lỗi giữa lượt, Coordinator thử đúng cụm trên Node 3 khi còn thời gian. Nếu đã biết Node 2 không đọc được, Coordinator chọn thẳng bản còn tốt.', 'If Node 2 fails mid-query and time remains, the Coordinator retries the same cluster on Node 3. If Node 2 is already known to be down, it picks the healthy copy immediately.'),
       source: 'coordinator/Services/Implementations/ScatterGatherEngine.cs', evidence: 'Trong code',
       metrics: [metric(tr('Mặc định', 'Default'), tr('8 / 16 cụm', '8 / 16 clusters')), metric(tr('Đọc', 'Read'), 'Adaptive'), metric(tr('Tối đa', 'Limit'), tr('9 đoạn', '9 passages'))],
@@ -78,10 +78,9 @@ export const overview: Scenario = {
         ],
         zones: [{ label: 'Coordinator', ids: ['centers', 'coord', 'gather'], tone: 'purple', labelAt: 'centers' }],
         edges: [
-          edge('centers', 'coord', 0), edge('coord', 'n1', 1), edge('coord', 'n2', 1, 'request', '#10'),
+          edge('centers', 'coord', 0), edge('coord', 'n1', 1), edge('coord', 'n2', 1),
           edge('coord', 'n3', 1, 'idle'), edge('n1', 'gather', 2, 'response'), edge('n2', 'gather', 2, 'response'),
-          edge('coord', 'n2', 3, 'request', '#4'), edge('n2', 'gather', 4, 'response'),
-          edge('gather', 'laws', 5), edge('laws', 'gather', 6, 'response'),
+          edge('gather', 'laws', 3), edge('laws', 'gather', 4, 'response'),
         ],
       },
     },

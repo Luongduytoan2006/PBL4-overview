@@ -1,6 +1,7 @@
 import { tr } from './language.ts'
 import { useEffect, useRef, type ReactNode } from 'react'
 import { ArrowRight, ArrowUpRight, ChevronLeft, CodeXml, FlaskConical, Lightbulb, MessageSquareText, Microscope, MousePointerClick, X } from 'lucide-react'
+import type { Guide } from './labs/guide.ts'
 import type { Scenario, Unit, Step } from './schema.ts'
 import type { Location } from './navigation.ts'
 import { href, mapHref } from './navigation.ts'
@@ -79,6 +80,7 @@ interface Props {
   scenario: Scenario
   selected?: Unit
   controls: ReactNode
+  guide?: Guide
   trace: Trace | null
   select: (id?: string) => void
   previous: () => void
@@ -88,7 +90,7 @@ interface Props {
   atEnd: boolean
 }
 
-export function Explanation({ location, step, scenario, selected, controls, trace, select, previous, next, reset, canGoBack, atEnd }: Props) {
+export function Explanation({ location, step, scenario, selected, controls, guide, trace, select, previous, next, reset, canGoBack, atEnd }: Props) {
   const scrollRef = useRef<HTMLDivElement>(null)
   const position = location.step + 1
   const last = position === scenario.steps.length
@@ -99,14 +101,20 @@ export function Explanation({ location, step, scenario, selected, controls, trac
   const lastHop = map && location.hop === hops.length
   const start = map && !hop
   const custom = step !== scenario.steps[location.step]
-  const optional = location.section === 'tinh-huong' && (lab === 'cache' || lab === 'recovery' || lab === 'load')
-  useEffect(() => { if (scrollRef.current) scrollRef.current.scrollTop = 0 }, [selected, location])
+  const stage = trace && guide?.stages[trace.index]
+  const lastStage = trace && trace.index === trace.count - 1
+  const routes = stage && trace ? trace.scene.edges.filter(edge => edge.kind !== 'idle') : []
+  const crossing = routes.some(edge => edge.from !== routes[0].from && edge.to !== routes[0].to)
+  useEffect(() => { if (scrollRef.current) scrollRef.current.scrollTop = 0 }, [selected, location, trace?.index])
   return <aside data-testid="narrative" className="narrative" aria-label={tr('Lời dẫn', 'Walkthrough')}>
     {selected ?
       <Detail key={selected.id} item={selected} location={location} step={step} select={select} close={() => select()} />
       : <>
       <div className="panel-top">
-        {custom ? <button className="reset-sample" onClick={reset}>{tr('Về mẫu', 'Reset')} {position}</button>
+        {guide && !custom ? <span className="reading-label">{stage && trace
+          ? <>{tr('Chặng', 'Stage')} {trace.index + 1} <span>/ {trace.count}</span></>
+          : <>{tr('Kịch bản', 'Scenario')} {position} <span>/ {scenario.steps.length}</span></>}</span>
+          : custom ? <button className="reset-sample" onClick={reset}>{tr('Về mẫu', 'Reset')} {position}</button>
           : <span className="reading-label">{map ? hop ? <>{tr('Chặng', 'Hop')} {location.hop} <span>/ {hops.length}</span></> : tr('Toàn tuyến', 'Full path')
               : <>{location.section === 'toan-canh' ? tr('Khu vực', 'Area') : tr('Bước', 'Step')} {String(position).padStart(2, '0')} <span>/ {String(scenario.steps.length).padStart(2, '0')}</span></>}</span>}
         <span className="evidence">
@@ -116,11 +124,18 @@ export function Explanation({ location, step, scenario, selected, controls, trac
       </div>
       <div ref={scrollRef} className="explain-copy">
         <div key={scenario.id + location.step + '/' + location.hop} className="story-enter">
-          <h2 aria-live="polite">{story.title}</h2>
-          {!optional && controls}
-          {step.example && <blockquote><MessageSquareText size={19}/><span>{step.example}</span></blockquote>}
-          <p>{story.body}</p>
-          {optional && controls}
+          {guide && <div className="case-problem">
+            <h3>{tr('Tình huống', 'Situation')}</h3><p>{guide.problem}</p>
+          </div>}
+          <h2 aria-live="polite">{stage ? stage[0] : story.title}</h2>
+          {stage && trace?.from && !crossing && <div className="case-route">{trace.from} <ArrowRight size={15}/> {trace.to}</div>}
+          {!guide && controls}
+          {step.example && !stage && <blockquote><MessageSquareText size={19}/><span>{step.example}</span></blockquote>}
+          <p>{stage ? stage[1] : story.body}</p>
+          {guide && lastStage && <div className="case-recap">
+            <h3>{tr('Tóm tắt quy trình', 'Process recap')}</h3><p>{guide.recap}</p>
+          </div>}
+          {guide && controls}
           {(lab === 'scan' || lab === 'recovery' || lab === 'backup') && <ScanFlow/>}
           {hop && <a className="try-lab" data-testid="inside" href={mapHref(location.hop, hop.area)}>
             <Microscope size={17}/>{tr('Bên trong', 'Inside')} {scenario.steps[hop.area].name}<ArrowUpRight size={15}/></a>}
@@ -139,10 +154,11 @@ export function Explanation({ location, step, scenario, selected, controls, trac
         </div>
       </div>
       <div className="step-actions">
-        {trace && <HopText trace={trace}/>}
+        {trace && !guide && <HopText trace={trace}/>}
         {!start && <button className="prev" data-testid="previous" disabled={!canGoBack} onClick={previous}><ChevronLeft size={16}/>{tr('Quay lại', 'Back')}</button>}
-        <button className="next" data-testid="next" disabled={!!trace && trace.index === trace.count - 1} onClick={next}>
-          {start ? tr('Theo câu hỏi của Mai', 'Follow Mai’s question') : lastHop ? tr('Toàn tuyến', 'Full path') : hop || trace ? tr('Chặng sau', 'Next hop')
+        <button className="next" data-testid="next" disabled={!guide && !!lastStage} onClick={next}>
+          {guide ? lastStage ? atEnd ? tr('Về toàn cảnh', 'Overview') : tr('Kịch bản sau', 'Next case')
+            : tr('Tiếp theo', 'Next') : start ? tr('Theo câu hỏi của Mai', 'Follow Mai’s question') : lastHop ? tr('Toàn tuyến', 'Full path') : hop || trace ? tr('Chặng sau', 'Next hop')
             : atEnd ? (location.hop ? tr('Về câu hỏi', 'Back to question') : tr('Về toàn cảnh', 'Overview'))
             : last ? tr('Tình huống tiếp theo', 'Next scenario') : tr('Tiếp theo', 'Next')}<ArrowRight size={17}/>
         </button>

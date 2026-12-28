@@ -55,8 +55,9 @@ function CacheControls({ value, apply }: { value: CacheState; apply: (s: CacheSt
   </>
 }
 
-export function useExperiment(scenario: Scenario, index: number, active: boolean, restart: () => void) {
-  const [settings, change] = useState<Settings>({})
+export function useExperiment(scenario: Scenario, index: number, active: boolean, restart: () => void, onChange: () => void) {
+  const [settings, setSettings] = useState<Settings>({})
+  const change = (next: Settings) => { onChange(); setSettings(next) }
   const step = scenario.steps[index]
   const { lab } = scenario
   const reset = () => change({})
@@ -75,7 +76,7 @@ export function useExperiment(scenario: Scenario, index: number, active: boolean
   if (lab === 'recovery') {
     const choices = recoveryCases[index]
     const value = choices.find(item => item.id === settings.recovery) ?? choices[0]
-    const controls = <TryPanel title={tr('Thử trường hợp khác ở bước này', 'Try another case at this step')}>
+    const controls = <TryPanel title={tr('Thử trường hợp khác', 'Try another case')}>
       <div className="repair-options" role="group" aria-label={tr('Tình huống phục hồi', 'Recovery scenario')}>
         {choices.map(item => <button key={item.id} data-action={'repair-' + item.id}
           aria-pressed={value.id === item.id} onClick={() => run({ recovery: item.id })}>{item.label}</button>)}

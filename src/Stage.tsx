@@ -1,5 +1,7 @@
 import { tr } from './language.ts'
-import { useRef } from 'react'
+import './lab-guide.css'
+import type { Guide } from './labs/guide.ts'
+import { useEffect, useRef } from 'react'
 import { Activity, ArrowLeftRight, ArrowRight, Box, Check, ChevronLeft, ChevronRight, Crosshair, Database, Gauge, Layers, Maximize, Minus, MousePointer2, Pause, Play, Plus, RotateCcw, Route, Users, Waypoints, X } from 'lucide-react'
 import { Diagram } from './diagram/Diagram.tsx'
 import { signals } from './diagram/palette.ts'
@@ -39,6 +41,7 @@ export function HopText({ trace }: { trace: Trace }) {
 
 interface Props {
   section: Section
+  guide?: Guide
   hop?: number
   trace: Trace | null; canTrace: boolean; setHop: (index: number) => void
   scenario: Scenario; current: number; step: Step
@@ -53,23 +56,37 @@ export function Stage(props: Props) {
   const { scenario, step, current, mode, paused, replay } = props
   const overview = props.section === 'toan-canh'
   const map = overview && current === 0
-  const custom = step !== scenario.steps[current]
-  const label = map ? tr('Đường đi của câu hỏi', 'Query path') : overview ? tr('Khu vực', 'Area') : tr('Kịch bản', 'Scenario')
+  const { guide } = props
+  const custom = !guide && step !== scenario.steps[current]
+  const label = map ? tr('Đường đi của câu hỏi', 'Query path') : overview ? tr('Khu vực', 'Area') : tr('Quy trình', 'Process')
   const { trace, setHop } = props
   const hop = trace?.index ?? -1
-  const steps = map ? milestones : scenario.steps
-  const active = map ? Math.ceil((hop + 1) / 2) : current
-  const caption = map && hop >= 0 ? hops[hop].title : step.title
-  const scene = trace?.scene ?? step.scene
+  const steps = guide ? [milestones[0], ...guide.stages.map(([name]) => ({ name }))] : map ? milestones : scenario.steps
+  const active = guide ? hop + 1 : map ? Math.ceil((hop + 1) / 2) : current
+  const row = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const list = row.current
+    if (overview || !list || list.scrollWidth <= list.clientWidth) return
+    const button = list.children[active]
+    if (!button) return
+    const rect = button.getBoundingClientRect()
+    list.scrollLeft += rect.left - list.getBoundingClientRect().left + (rect.width - list.clientWidth) / 2
+  }, [active, scenario.id, current, steps.length, props.presenting, overview])
+  const caption = guide && hop >= 0 ? guide.stages[hop][0] : map && hop >= 0 ? hops[hop].title : step.title
+  const tracingLab = guide && trace && trace.index < trace.count - 1
+  // Many badges describe the final result, such as a verified copy after read-back.
+  const scene = tracingLab && scenario.lab !== 'routing' && scenario.lab !== 'offline'
+    ? { ...trace.scene, nodes: trace.scene.nodes.map(node => ({ ...node, badge: undefined })) }
+    : trace?.scene ?? step.scene
   const signalKinds = Array.from(new Set(scene.edges.map(edge => edge.kind)))
-  return <main className="stage">
+  return <main className="stage" data-case={guide ? current + 1 : undefined}>
     <div className="stage-heading">
       <div>
         <h1>{map ? tr('Hệ thống tra cứu luật', 'Legal search system') : overview ? step.name : scenario.title}</h1>
         {map ? <p data-testid="question" className="question">“{question}”</p>
           : overview ? <a className="return-route" data-testid="return-route" href={mapHref(props.hop)}>
               <ChevronLeft size={15}/>{props.hop ? tr('Trở về câu hỏi · Chặng ', 'Back to question · Hop ') + props.hop : tr('Về toàn cảnh', 'Overview')}</a>
-          : <p>{scenario.summary}</p>}
+          : <p>{step.name} · {step.title}</p>}
       </div>
       <div className="mode" role="group" aria-label={tr('Chế độ sơ đồ', 'Diagram mode')}>
         <button data-testid="mode-3d" aria-pressed={mode === '3d'} onClick={() => props.setMode('3d')}><Box size={16}/>3D</button>
@@ -77,8 +94,11 @@ export function Stage(props: Props) {
       </div>
     </div>
     <section className="viewport" aria-label={tr('Sơ đồ tương tác', 'Interactive diagram')}>
-      <div className={'scene-bar' + (trace ? ' tracing' : '')}>
-        {trace ? <div className="hop-tools">
+      <div className={'scene-bar' + (trace && !guide ? ' tracing' : '')}>
+        {tracingLab ? <div className="hop-text">
+          <b>{tr('Chặng', 'Stage')} {hop + 1}/{steps.length - 1}</b>
+          <span>{caption}</span>
+        </div> : trace && !guide ? <div className="hop-tools">
           <div className="tools">
             <button data-testid="hop-prev" aria-label={tr('Chặng trước', 'Previous hop')}
               disabled={hop === 0} onClick={props.previous}><ChevronLeft size={16}/></button>
@@ -87,7 +107,7 @@ export function Stage(props: Props) {
           </div>
           {(map || props.presenting || props.focusId) && <HopText trace={trace}/>}
         </div> : <div className="stats">{step.metrics.map((metric, i) => <Stat key={i} metric={metric} />)}</div>}
-        {props.canTrace && <button className="trace" data-testid="trace"
+        {!guide && props.canTrace && <button className="trace" data-testid="trace"
           aria-pressed={!!trace} title={trace ? tr('Xem toàn bộ đường đi', 'View full path') : tr('Theo từng chặng', 'Follow each hop')}
           aria-label={trace ? tr('Xem toàn bộ đường đi', 'View full path') : map ? tr('Theo câu hỏi', 'Follow query') : tr('Theo từng chặng', 'Follow each hop')} onClick={() => setHop(trace ? -1 : 0)}>
           {trace ? <X size={16}/> : <Route size={16}/>}<span>{trace ? tr('Toàn tuyến', 'Full path') : map ? tr('Theo câu hỏi', 'Follow query') : tr('Từng chặng', 'Hop by hop')}</span>
@@ -115,22 +135,22 @@ export function Stage(props: Props) {
         </div>
       </div>
     </section>
-    <section className={'timeline' + (map ? ' map-steps' : '')} aria-label={label}>
+    <section className={'timeline' + (guide ? ' lab-steps' : map ? ' map-steps' : '')} aria-label={label}>
       <div className="time-info">
-        <span>{props.presenting ? caption : label} <b>{custom ? tr('Đang tự thử', 'Custom example') : map ? (trace ? (hop + 1) + ' / ' + trace.count : '') : (current + 1) + ' / ' + scenario.steps.length}
+        <span>{props.presenting ? caption : label} <b>{custom ? tr('Đang tự thử', 'Custom example') : map || guide ? (trace ? (hop + 1) + ' / ' + trace.count : '') : (current + 1) + ' / ' + scenario.steps.length}
           {props.presenting && ' · ' + (step.evidence === 'Trong code' ? tr('Trong code', 'In code') : tr('Mô phỏng', 'Simulation'))}</b></span>
         {props.presenting
-          ? <div className="tools"><button aria-label={tr('Trước', 'Previous')} onClick={props.previous} disabled={!props.canGoBack}><ChevronLeft size={16}/></button><button aria-label={tr('Sau', 'Next')} onClick={props.next} disabled={!map && !!trace && hop === trace.count - 1}><ChevronRight size={16}/></button></div>
+          ? <div className="tools"><button aria-label={tr('Trước', 'Previous')} onClick={props.previous} disabled={!props.canGoBack}><ChevronLeft size={16}/></button><button aria-label={tr('Sau', 'Next')} onClick={props.next} disabled={!guide && !map && !!trace && hop === trace.count - 1}><ChevronRight size={16}/></button></div>
           : <span className="tip">{mode === '3d' ? <MousePointer2 size={13}/> : <Crosshair size={14}/>}
              {mode === '3d' ? tr('Kéo chuột phải để xoay · Cuộn để thu phóng', 'Right-drag to rotate · Scroll to zoom') : tr('Chọn khối để xem chi tiết', 'Select a component for details')}</span>}
       </div>
-      <div className="steps">
+      <div className="steps" ref={row}>
         {steps.map((s, i) =>
-          <button key={i} className={!custom && i < active ? 'past' : ''} data-step={i + 1}
+          <button key={i} className={!custom && i < active ? 'past' : ''} data-step={guide ? undefined : i + 1} data-stage={guide ? i : undefined}
             aria-current={!custom && i === active ? 'step' : undefined} title={s.name}
-            aria-label={map ? s.name : tr('Bước ', 'Step ') + (i + 1) + ' · ' + s.name}
-            onClick={() => map ? setHop(i ? 2 * (i - 1) : -1) : props.goto(i)}>
-            <span>{map && !i ? <Route size={15}/> : !custom && i < active ? <Check size={14}/> : map ? i : i + 1}</span><strong>{s.name}</strong>
+            aria-label={guide ? (i ? tr('Chặng ', 'Stage ') + i + ' · ' : '') + s.name : map ? s.name : tr('Bước ', 'Step ') + (i + 1) + ' · ' + s.name}
+            onClick={() => guide ? setHop(i - 1) : map ? setHop(i ? 2 * (i - 1) : -1) : props.goto(i)}>
+            <span>{(map || guide) && !i ? <Route size={15}/> : !custom && i < active ? <Check size={14}/> : map || guide ? i : i + 1}</span><strong>{s.name}</strong>
           </button>)}
       </div>
     </section>

@@ -1,6 +1,6 @@
 import { tr } from './language.ts'
 import { useEffect, useRef, useState } from 'react'
-import { Archive, BookOpen, ScanSearch, ArrowLeft, Box, CircuitBoard, Database, FileQuestion, FlaskConical, Gauge, HardDrive, Keyboard, Menu, Monitor, Expand, Moon, Sun, Network, PanelLeftClose, PanelLeftOpen, RefreshCcw, ServerCrash, SlidersHorizontal, Waypoints, X } from 'lucide-react'
+import { ChevronDown, Archive, BookOpen, ScanSearch, ArrowLeft, Box, CircuitBoard, Database, FileQuestion, FlaskConical, Gauge, HardDrive, Keyboard, Menu, Monitor, Expand, Moon, Sun, Network, PanelLeftClose, PanelLeftOpen, RefreshCcw, ServerCrash, SlidersHorizontal, Waypoints, X } from 'lucide-react'
 import { LanguageSwitch } from './LanguageSwitch.tsx'
 import { href, mapHref } from './navigation.ts'
 import type { Location, Section } from './navigation.ts'
@@ -66,14 +66,16 @@ const labIcons = { scan: ScanSearch, backup: Archive, load: Gauge, routing: Slid
 
 export function Drawer({ position, close }: {position: Location; close: () => void}) {
   const { section, id, step } = position
+  const [expanded, expand] = useState<string | null>(id)
+  useEffect(() => { expand(id) }, [id, section, step])
   const scrollArea = useRef<HTMLDivElement>(null)
   useEffect(() => {
-    const active = scrollArea.current?.querySelector('[aria-current="step"]')
+    const active = scrollArea.current?.querySelector('.case-link[aria-current], a.destination[aria-current]')
     if (active) active.scrollIntoView({ block: 'nearest' })
-  }, [id, section, step])
+  }, [id, section, step, expanded])
 
   const areas = section === 'toan-canh'
-  const title = areas ? tr('Khu vực', 'Area') : tr('Thử nghiệm', 'Experiments')
+  const title = areas ? tr('Khu vực', 'Area') : tr('Nhóm tình huống', 'Scenario groups')
   return <aside id="drawer" data-testid="drawer" className="drawer" aria-label={title}>
     <div className="drawer-title">{title}<span>{String(areas ? overview.steps.length : experiments.length).padStart(2, '0')}</span></div>
     <div className="drawer-list" ref={scrollArea}>
@@ -84,8 +86,19 @@ export function Drawer({ position, close }: {position: Location; close: () => vo
       })}
       {section === 'tinh-huong' && experiments.map(lab => {
         const Icon = labIcons[lab.lab!]
-        return <a className="destination" href={href(section, lab.id)} data-lab={lab.id} key={lab.id} aria-current={lab.id === id ? 'step' : undefined} onClick={close}>
-          <Icon size={18}/>{lab.title}</a>
+        const open = expanded === lab.id
+        return <div className="case-group" key={lab.id}>
+          <button className="destination" data-lab={lab.id} aria-expanded={open} aria-controls={'cases-' + lab.id}
+            aria-current={lab.id === id ? 'true' : undefined} onClick={() => expand(open ? null : lab.id)}>
+            <Icon size={17}/><span>{lab.title}</span><ChevronDown size={15}/>
+          </button>
+          <div className="case-list" id={'cases-' + lab.id} hidden={!open}>
+            {lab.steps.map((item, i) => <a className="case-link" key={i} href={href(section, lab.id, i)}
+              aria-current={lab.id === id && step === i ? 'step' : undefined} onClick={close}>
+              <span>{String(i + 1).padStart(2, '0')}</span>{item.name}
+            </a>)}
+          </div>
+        </div>
       })}
     </div>
     <div className="simulation-info"><FlaskConical size={17}/>{tr('Mô phỏng cục bộ. Thao tác ở đây không thay đổi cụm thật.', 'Local simulation. These controls leave the live cluster untouched.')}</div>

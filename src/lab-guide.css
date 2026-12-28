@@ -1,0 +1,88 @@
+/* Scenario groups and their numbered examples. */
+.drawer-list:has(.case-group) { padding-bottom: 6px; }
+.case-group + .case-group { margin-top: 3px; }
+.case-group .destination { gap: 8px; padding: 8px 9px; line-height: 1.45; }
+.case-group .destination span { flex: 1; }
+.case-group .destination svg:last-child { transform: rotate(-90deg); transition: transform .16s ease; }
+.case-group .destination[aria-expanded=true] svg:last-child { transform: none; }
+.case-group .destination[aria-expanded=true] { font-weight: 600; }
+.case-group .destination[aria-current][aria-expanded=true] { background: transparent; box-shadow: none; }
+
+.case-list { margin: 0 0 8px 17px; padding-left: 14px; }
+.case-link {
+  display: flex; align-items: center; gap: 9px; position: relative;
+  min-height: 34px; padding: 6px 10px; border-radius: 7px;
+  font-size: 13px; color: var(--body); line-height: 1.45;
+}
+.case-link::before, .case-link::after {
+  content: ''; position: absolute; left: -14px; background: var(--border);
+}
+.case-link::before { top: 0; bottom: 0; width: 1px; }
+.case-link:last-child::before { bottom: 50%; }
+.case-link::after { top: 50%; width: 14px; height: 1px; }
+.case-link span { font: 500 11px var(--mono); color: var(--muted); }
+.case-link:hover { background: var(--hover); color: var(--ink); }
+.case-link[aria-current] {
+  background: var(--tint); color: var(--accent); font-weight: 600;
+  box-shadow: inset 0 0 0 1px var(--tint-edge);
+}
+.case-link[aria-current] span { color: inherit; }
+.case-link[aria-current]::after { background: var(--accent); }
+
+/* Long paths scroll inside the stage, including on touch screens. */
+.lab-steps { min-width: 0; container-type: inline-size; }
+.lab-steps .time-info { gap: 10px; margin-bottom: 6px; }
+.lab-steps .time-info b { white-space: nowrap; }
+.lab-steps .steps {
+  padding-block: 5px; overflow-x: auto; overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+}
+.lab-steps .steps button {
+  min-width: 68px; scroll-snap-align: center; gap: 7px; outline-offset: -2px;
+}
+.lab-steps .steps button strong {
+  display: block; font-size: clamp(12px, 1.4cqi, 14px); line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.lab-steps .steps button[aria-current] strong { font-weight: 600; }
+@container (max-width: 620px) {
+  .lab-steps .time-info .tip { display: none; }
+  .lab-steps .steps button { min-width: 70px; }
+}
+
+/* Keep the initial problem visible before the selected action and its result. */
+.explain-copy .case-problem {
+  border-bottom: 1px solid var(--line); margin-bottom: 16px; padding-bottom: 14px;
+}
+.explain-copy .case-problem h3, .explain-copy .case-recap h3 {
+  font-size: 13px; margin-bottom: 5px; color: var(--accent);
+}
+.explain-copy .case-problem p { line-height: 1.6; color: var(--ink); font-weight: 500; }
+.explain-copy .case-problem ~ h2 { font-size: clamp(19px, 1.35vw, 24px); margin-bottom: 10px; }
+.case-route {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 5px;
+  color: var(--tone-blue); font-weight: 500; font-size: .92em; line-height: 1.5; margin-bottom: 9px;
+}
+.case-recap {
+  padding: 12px 14px; margin-top: 16px; background: var(--surface); border-radius: 8px;
+  font-size: .95em; line-height: 1.65;
+}
+.explain-copy .case-recap h3 { color: var(--ink); }
+@media (min-width: 1600px) {
+  .case-link { min-height: 38px; font-size: 14px; }
+}
+@media (min-width: 1151px) and (max-width: 1450px) {
+  .case-group .destination { gap: 6px; padding-inline: 6px; font-size: 13px; }
+  .case-list { margin-left: 14px; }
+}
+@media (max-width: 1150px) {
+  .case-link { min-height: 42px; font-size: 14px; }
+}
+@media (max-height: 800px) and (min-width: 901px) {
+  .drawer:has(.case-group) .simulation-info { padding-block: 14px; }
+  .case-group + .case-group { margin-top: 1px; }
+  .case-group .destination { min-height: 37px; }
+  .case-link { min-height: 32px; }
+  .explain-copy .case-problem { margin-bottom: 12px; padding-bottom: 10px; }
+  .lab-steps .time-info { margin-bottom: 3px; }
+}

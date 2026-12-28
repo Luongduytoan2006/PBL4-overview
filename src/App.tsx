@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Keyboard, X } from 'lucide-react'
 import { catalog, Drawer, Header } from './Navigation.tsx'
 import { Stage } from './Stage.tsx'
+import { describeCase } from './labs/guide.ts'
 import { phases, tracePhase } from './trace.ts'
 import { Explanation, neighbor } from './Explanation.tsx'
 import { useExperiment } from './LabControls.tsx'
@@ -46,16 +47,23 @@ export function App() {
   const scenario = explore ? overviewExamples[pair]
     : comparing && reading ? queryMap : catalog[section].find(entry => entry.id === id)!
   const restart = () => { pause(false); replayScene(i => i + 1) }
-  const { step, controls, reset } = useExperiment(scenario, index, section === 'tinh-huong', restart)
+  const inLab = section === 'tinh-huong'
+  const { step, controls, reset } = useExperiment(scenario, index, inLab, restart, () => setLocalHop(-1))
+  const guide = inLab ? describeCase(scenario, index, step) : undefined
   const sequence = phases(step.scene)
+  // State changes such as restarting the cache have a step but no network traffic.
+  if (guide && !sequence.length) sequence.push(-1)
   const cursor = map ? (hop ?? 0) - 1 : localHop
-  const trace = sequence.length < 2 || sequence[cursor] == null ? null : {
+  const trace = (!guide && sequence.length < 2) || sequence[cursor] == null ? null : {
     ...tracePhase(step.scene, sequence[cursor]), index: cursor, count: sequence.length,
   }
   const localTrace = map ? null : trace
   const setHop = (i: number) => {
     if (map) window.location.hash = mapHref(i + 1)
-    else setLocalHop(i)
+    else {
+      setSelected(undefined)
+      setLocalHop(i)
+    }
   }
   const choosePath = (read: boolean) => {
     if (localTrace && read !== reading) setLocalHop(0)
@@ -65,14 +73,15 @@ export function App() {
   const after = map ? mapHref(hop === hops.length ? 0 : (hop ?? 0) + 1) : neighbor(position, 1)
   const last = useRef({ ...initialLinks })
   const next = () => {
-    if (localTrace) setHop(Math.min(cursor + 1, sequence.length - 1))
+    if (guide && cursor < sequence.length - 1) setHop(cursor + 1)
+    else if (!guide && localTrace) setHop(Math.min(cursor + 1, sequence.length - 1))
     else window.location.hash = after ?? mapHref(hop)
   }
   const previous = () => {
-    if (localTrace) setHop(Math.max(cursor - 1, 0))
+    if (localTrace) setHop(Math.max(cursor - 1, guide ? -1 : 0))
     else if (prev) window.location.hash = prev
   }
-  const canGoBack = localTrace ? cursor > 0 : !!prev
+  const canGoBack = localTrace ? inLab || cursor > 0 : !!prev
   const toggle = () => pause(value => !value)
   const select = useCallback((unit?: string) => {
     setSelected(unit)
@@ -129,8 +138,8 @@ export function App() {
   }, [])
 
   useEffect(() => {
-    if (sequence.length < 2 || localHop >= sequence.length) setLocalHop(-1)
-  }, [sequence.length, localHop])
+    if ((!inLab && sequence.length < 2) || localHop >= sequence.length) setLocalHop(-1)
+  }, [sequence.length, localHop, inLab])
 
   useEffect(() => {
     document.title = (map && hop ? hops[hop - 1].title : scenario.title) + ' · Vector Lab'
@@ -171,9 +180,12 @@ export function App() {
       open={visible} toggleNav={() => setDrawer(!drawer)} help={() => help.current?.showModal()} />
     <div className="workspace">
       {visible && compact && <button className="backdrop" onClick={() => setDrawer(false)} tabIndex={-1} aria-label={tr('Đóng mục lục', 'Close contents')}/>}
-      {visible && <Drawer position={position} close={() => compact && setDrawer(false)} />}
+      {visible && <Drawer position={position} close={() => {
+        if (compact) setDrawer(false)
+        if (inLab) { setHop(-1); reset() }
+      }} />}
       <Stage scenario={scenario} current={index} step={step} mode={mode} hop={hop}
-        trace={trace} canTrace={sequence.length > 1} setHop={setHop}
+        guide={guide} trace={trace} canTrace={sequence.length > 1} setHop={setHop}
         setMode={view => { showFallback(false); setMode(view) }} fallback={use2d}
         paused={paused} togglePause={toggle} replay={replay} restart={restart}
         select={select} focusId={item?.id} presenting={presenting} section={section}
@@ -201,7 +213,7 @@ export function App() {
               </button>
             </div>
           </div> : controls} select={select} previous={previous} next={next} reset={reset}
-        trace={localTrace} canGoBack={canGoBack} atEnd={!after} />}
+        guide={guide} trace={localTrace} canGoBack={canGoBack} atEnd={!after} />}
     </div>
     {fallback && <div className="notice" role="status">{tr('Không có WebGL 2. Đã chuyển sang bản đồ 2D.', 'WebGL 2 is unavailable. Switched to 2D.')}
       <button className="icon" aria-label={tr('Đóng thông báo', 'Dismiss')} onClick={() => showFallback(false)}><X size={16}/></button>
@@ -213,7 +225,7 @@ export function App() {
         </div>
         <dl>{short.map(([key, label]) => <div key={key}><dt>{label}</dt><dd><kbd>{key}</kbd></dd></div>)}</dl>
         <p>{tr('Chọn khối để xem vai trò và đường kết nối. Trong 3D, giữ chuột phải rồi kéo để xoay. Cuộn để thu phóng, dùng nút căn khung để trở lại góc ban đầu.', 'Select a component to see its role and connections. In 3D, right-drag to rotate, scroll to zoom and use the reset button to restore the initial view.')}</p>
-        <p>{tr('Trong Từng chặng, dùng các mũi tên để xem từng lượt gửi hoặc nhận. Chọn Toàn tuyến hoặc nhấn Esc để trở lại điều hướng khu vực.', 'In Hop by hop, use the arrows to follow each request and response. Select Full path or press Esc to navigate between views.')}</p>
+        <p>{tr('Ở mục Tình huống, mở một nhóm để chọn kịch bản. Dùng phím → để xem từng chặng rồi chuyển sang kịch bản kế tiếp. Nhấn Esc để xem toàn tuyến.', 'In Scenarios, expand a group to choose a case. Press → to follow the stages and continue to the next case. Press Esc for the full path.')}</p>
         <p>{tr('Các tình huống chạy trong trình duyệt.', 'These scenarios run in your browser.')}</p>
       </div>
     </dialog>
